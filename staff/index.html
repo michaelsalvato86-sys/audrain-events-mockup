@@ -16,7 +16,8 @@
 <title>Concours Staff</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<!-- Fonts load without blocking the first paint: with a weak signal at the gate the app must not wait on them -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Layout: an operations tool for staff on the move - dark-first, high-contrast, big tap targets, team colour as the main signal. Phone column, five-tab bar. */
 :root{
@@ -92,7 +93,7 @@ h2{font-size:20px}
 .msg.loc .bub{border-left:4px solid var(--info)}
 .compose{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;background:var(--bg);padding-top:8px}
 .compose input{flex:1;min-width:0;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 12px}
-.mapbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mapbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;z-index:0}
 .mapbox svg{display:block;width:100%;height:auto}
 .alert{display:grid;grid-template-columns:6px minmax(0,1fr);gap:12px;padding:12px;border-top:1px solid var(--line)}
 .alert:first-child{border-top:0}
@@ -102,7 +103,7 @@ h2{font-size:20px}
 .field{display:flex;flex-direction:column;gap:4px}
 .field select,.field input,.field textarea{border:1px solid var(--line);background:var(--panel-2);border-radius:10px;padding:9px 10px}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#00112E;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid #1d2c48}
-.tabs nav{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
+.tabs nav{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .tabs button{position:relative;background:none;border:0;color:#8c99b3;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:4px 2px}
 .tabs button svg{width:22px;height:22px}
 .tabs button[aria-current="page"]{color:#DBAB1A}
@@ -146,6 +147,12 @@ h2{font-size:20px}
 .claimbox .ti{color:#003057}
 .sheet select{border:1px solid var(--line);background:var(--panel-2);border-radius:10px;padding:8px}
 .btn:disabled{opacity:.5;cursor:default}
+.offbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:4;background:#5b3a00;color:#fff;font-size:12.5px;font-weight:600;padding:7px 16px}
+.demobar{background:#7a1f5c;color:#fff;font-size:12.5px;font-weight:700;padding:7px 16px;letter-spacing:.02em}
+.demobar a{color:#fff}
+.lane{display:flex;align-items:center;gap:12px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--muted)}
+.lane #laneN{font-family:var(--display);font-size:46px;font-weight:700;line-height:1;color:var(--fg);min-width:1.4em;text-align:center}
+.incrow:hover{background:var(--panel-2)}
 @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
 </style>
 <style>/* Leaflet 1.9.4 */
@@ -160,11 +167,15 @@ h2{font-size:20px}
 .zoombtns{display:flex;gap:8px;flex-wrap:wrap}
 .leaflet-popup-content{margin:10px 12px;font-size:13px;line-height:1.4;color:#0f1a2c}
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- Libraries are vendored in staff/vendor/ (no CDN at runtime; licences beside each file) and pre-cached by sw.js. -->
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/qrcode-generator/qrcode.js"></script>
+<script src="vendor/supabase-js/supabase.js"></script>
 <script>window.SB_CONFIG = {url:"https://jlqxorlegyqlpbnwroaz.supabase.co", anon:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpscXhvcmxlZ3lxbHBibndyb2F6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE1ODE1MTcsImV4cCI6MjEwNzE1NzUxN30.eOye3dMBepkoV_oOA3EbdGnyUH9VyyZ9yjbIRfJky4s", app:"concours", storageKey:"sb-concours-staff", guest:false};</script>
 <script src="sb.js"></script>
 <script src="../shared/pass.js"></script>
+<!-- Demo (sample data, no real gate codes) only behind ?demo=1; the live page never loads demo.js -->
+<script>window.STAFF_DEMO_MODE = /(?:^|[?&])demo=1(?:&|$)/.test(location.search); if(window.STAFF_DEMO_MODE) document.write('<script src="demo.js"><\/script>');</script>
 
 </head>
 <body>
@@ -175,265 +186,244 @@ h2{font-size:20px}
     <div><label for="gEmail">Work email</label><input id="gEmail" type="email" autocomplete="username" inputmode="email" placeholder="name@audrainconcours.com" required></div>
     <div><label for="gPass">Password</label><input id="gPass" type="password" autocomplete="current-password" required></div>
     <div id="gNameRow" hidden><label for="gName">Your name</label><input id="gName" type="text" autocomplete="name" placeholder="First and last name"></div>
-    <div class="row"><label style="display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-weight:600"><input type="checkbox" id="gShow"> Show password</label><button type="button" class="linkbtn" id="gForgot">Forgot password?</button></div>
+    <div class="row"><label style="display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-weight:600"><input type="checkbox" id="gShow"> Show password</label><button type="button" class="linkbtn" id="gForgot">Forgot it?</button></div>
     <p class="err" id="gErr" role="alert"></p>
     <button class="btn" type="submit" id="gSubmit">Sign in</button>
     <button class="btn ghost" type="button" id="gCreate" style="border-color:rgba(219,171,26,.6);color:#eef3f8">First time? Create account</button>
-    <button class="linkbtn" type="button" id="gBack" hidden>Back to the app (demo)</button>
-    <p class="fine">Work email on an Audrain domain. First time: tap Create account, add your name and choose a password (8+ characters). An admin then sets your team and role.</p>
+    <p class="fine">Staff only. Your work email must be on the staff list: the Ops desk adds you. First time: tap Create account, add your name and choose a password (8+ characters).</p>
   </form>
 </div>
 <div class="app" id="appRoot" hidden>
   <header class="top">
     <div class="row1">
       <div class="brand"><small>Audrain Concours</small>Staff</div>
-      <button class="who" type="button" id="whoBtn"><span class="sw"></span><span id="whoTxt">Gates</span></button>
+      <button class="who" type="button" id="whoBtn"><span class="sw"></span><span id="whoTxt">Staff</span></button>
     </div>
   </header>
+  <div class="demobar" id="demoBar" hidden>DEMO - sample data only, nothing here is real. <a href="./">Leave demo</a></div>
+  <div class="offbar" id="offBar" role="status" hidden></div>
   <main id="main"></main>
   <div class="tabs"><nav aria-label="Staff sections">
-    <button type="button" data-tab="shift" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>My shift</button>
+    <button type="button" data-tab="shift" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>My day</button>
     <button type="button" data-tab="gate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M4 12h16"/></svg>Gate</button>
-    <button type="button" data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat<span class="dotc" id="chatDot">4</span></button>
+    <button type="button" data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat<span class="dotc" id="chatDot" hidden></span></button>
     <button type="button" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Posts</button>
     <button type="button" data-tab="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 6 5"/></svg>Teams</button>
-    <button type="button" data-tab="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Alerts<span class="dotc" id="alertDot">2</span></button>
+    <button type="button" data-tab="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Alerts<span class="dotc" id="alertDot" hidden></span></button>
+    <button type="button" data-tab="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg>Report</button>
   </nav></div>
 </div>
 <div class="scrim" id="scrim" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h2 id="sheetTitle"></h2><div id="sheetBody" style="display:flex;flex-direction:column;gap:12px"></div></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="pingban" id="pingBan" role="alertdialog" aria-live="assertive" hidden></div>
-
 <script>
 (function(){
-// Sample staffing plan built on the real 2026 Week at a Glance. Teams, posts and people are illustrative.
-const TEAMS = {
-  ops:     {name:"Operations Desk", short:"Ops", c:"#DBAB1A", lead:"Ops Director", radio:"Ch 1", base:"opstent", size:4},
-  gates:   {name:"Gates & Ticketing", short:"Gates", c:"#4a90d9", lead:"Gate Lead", radio:"Ch 2", base:"maingate", size:18},
-  parking: {name:"Parking & Shuttle", short:"Parking", c:"#3fae6b", lead:"Parking Lead", radio:"Ch 3", base:"lotb", size:14},
-  vip:     {name:"VIP & Hospitality", short:"VIP", c:"#b07ad6", lead:"Hospitality Lead", radio:"Ch 4", base:"lounge", size:12},
-  field:   {name:"Show Field & Judging", short:"Field", c:"#e08a3c", lead:"Field Marshal", radio:"Ch 5", base:"field", size:16},
-  guest:   {name:"Guest Services & Will Call", short:"Guest", c:"#e0533f", lead:"Guest Services Lead", radio:"Ch 6", base:"willcall", size:8},
-  town:    {name:"Town Events & Seminars", short:"Town", c:"#3fb6b2", lead:"Town Events Lead", radio:"Ch 7", base:"casino", size:10}
-};
-const POSTS = {
-  opstent:  {ll:[41.4772,-71.3385], sample:true, name:"Ops Tent", where:"Fort Adams, inside the main gate", x:150, y:150},
-  maingate: {ll:[41.47218,-71.33933], sample:true, name:"Main Gate", where:"Fort Adams entrance road", x:250, y:250},
-  vipgate:  {ll:[41.47574,-71.33767], sample:true, name:"VIP Gate", where:"Fort Adams, east lawn entrance", x:300, y:170},
-  lotb:     {ll:[41.47153,-71.34079], sample:true, name:"Lot B", where:"Fort Adams parking, reserved lots", x:330, y:300},
-  landing:  {ll:[41.479,-71.3412], sample:true, name:"Shuttle Landing", where:"Fort Adams harbor dock", x:70, y:250},
-  field:    {ll:[41.4778,-71.34], sample:true, name:"Show Field", where:"Fort Adams parade lawn", x:170, y:90},
-  lounge:   {ll:[41.47477,-71.33808], sample:true, name:"VIP Lounge", where:"Fort Adams, east lawn tent", x:270, y:110},
-  stage:    {ll:[41.4786,-71.3395], sample:true, name:"Awards Stage", where:"Fort Adams, north end of the field", x:110, y:60},
-  willcall: {ll:[41.482,-71.30823], name:"Will Call", where:"Audrain Automobile Museum, 222 Bellevue Ave", town:true},
-  casino:   {ll:[41.48225,-71.30582], name:"Casino Theatre", where:"9 Freebody St", town:true},
-  village:  {ll:[41.48277,-71.30832], name:"Motor Week Village", where:"International Tennis Hall of Fame, 194 Bellevue Ave", town:true},
-  rough:    {ll:[41.45529,-71.3053], name:"Rough Point", where:"680 Bellevue Ave", town:true},
-  ithf:     {ll:[41.48317,-71.30892], name:"Gala, Tennis Hall of Fame", where:"194 Bellevue Ave", town:true}
-};
-
-// Guest transport for the demo day (Sat Oct 3), from audrainconcours.com/parking-transportation.
-const GUEST = {
-  lots: [{name:"Fort Adams lot", ll:[41.47752,-71.33621], hours:"7:00 AM to 4:00 PM"},{name:"Easton's Beach lot", ll:[41.48869,-71.28994], hours:"8:00 AM to 4:00 PM"}],
-  stops: [{name:"Newport Harbor Parking entrance", ll:[41.48808,-71.31683]},{name:"Easton's Beach", ll:[41.48869,-71.28994]},{name:"Audrain Museum", ll:[41.482,-71.30823]},{name:"Fort Adams", ll:[41.47577,-71.33876]}],
-  loop: "Trolley 9:00 AM to 5:00 PM: Harbor Parking, Easton's Beach, Audrain Museum, Fort Adams"
-};
-// Shifts per team per day: [day, start, end, post, task, event]
-const SHIFTS = {
-  gates: [
-    ["2026-10-02","10:00","17:00","village","Scan Village entry; badge printing for website buyers","Motor Week Village"],
-    ["2026-10-03","07:00","07:30","opstent","Briefing; collect scanners and radios",""],
-    ["2026-10-03","07:30","12:00","maingate","Scan Cars & Coffee, then Supercar Concours entry","Supercar Concours"],
-    ["2026-10-03","12:00","12:30","opstent","Break",""],
-    ["2026-10-03","12:30","15:30","vipgate","VIP wristbands and re-entry","Supercar Concours"],
-    ["2026-10-04","06:00","06:30","opstent","Briefing; scanner battery check",""],
-    ["2026-10-04","06:30","12:00","maingate","Coffee at the Concours, then main gate scanning","Concours d'Elegance"],
-    ["2026-10-04","12:30","16:00","maingate","Re-entry and exit count","Concours d'Elegance"]
-  ],
-  parking: [
-    ["2026-10-03","06:30","11:00","lotb","Reserved lot scanning, direct overflow to Lot C","Supercar Concours"],
-    ["2026-10-03","11:00","15:30","landing","Harbor shuttle boarding times","Supercar Concours"],
-    ["2026-10-04","06:00","12:00","lotb","Reserved lot scanning","Concours d'Elegance"],
-    ["2026-10-04","12:00","17:00","landing","Shuttle return wave and exit","Concours d'Elegance"]
-  ],
-  vip: [
-    ["2026-10-02","10:30","16:30","rough","Greet and seat, The Gathering","The Gathering"],
-    ["2026-10-03","18:00","24:00","ithf","Gala arrivals and seating","Casino Royale Gala"],
-    ["2026-10-04","08:00","16:00","lounge","VIP lounge host","Concours d'Elegance"]
-  ],
-  field: [
-    ["2026-10-03","06:00","10:00","field","Supercar placement by class","Supercar Concours"],
-    ["2026-10-04","05:30","08:30","field","Entrant arrival and placement","Concours d'Elegance"],
-    ["2026-10-04","08:30","14:00","field","Judging escorts","Concours d'Elegance"],
-    ["2026-10-04","14:00","16:00","stage","Awards drive-up line","Concours d'Elegance"]
-  ],
-  guest: [
-    ["2026-10-01","10:00","17:00","willcall","Will Call desk",""],
-    ["2026-10-02","10:00","17:00","willcall","Will Call desk",""],
-    ["2026-10-03","10:00","17:00","willcall","Will Call desk",""],
-    ["2026-10-04","07:00","16:00","maingate","Lost and found, guest questions","Concours d'Elegance"]
-  ],
-  town: [
-    ["2026-10-02","14:00","15:45","casino","Seminar door and scanning","Seminar: The Future of the Emory Outlaw"],
-    ["2026-10-03","12:00","17:45","casino","Seminar doors: Style, 'Cars' at 20, Pegaso","Seminars"],
-    ["2026-10-03","10:00","16:00","village","Village floor","Motor Week Village"]
-  ],
-  ops: [
-    ["2026-10-03","05:30","18:00","opstent","Dispatch and radio net","Supercar Concours"],
-    ["2026-10-04","05:00","18:00","opstent","Dispatch and radio net","Concours d'Elegance"]
-  ]
-};
-const ROSTER_ROLES = ["Lead","Deputy lead","Staff","Staff","Staff","Staff","Volunteer","Volunteer"];
-const SAMPLE_NAMES = ["Sample Lead","Sample Deputy","Staff A","Staff B","Staff C","Staff D","Volunteer A","Volunteer B"];
-const CHANNELS = {
-  all:   {name:"All staff", note:"Leads post, everyone reads"},
-  team:  {name:"My team", note:""},
-  leads: {name:"Leads", note:"Team leads and Ops"},
-  ops:   {name:"Ops Desk", note:"Direct line to dispatch"}
-};
-const SEED = {
-  all: [
-    {by:"Ops Director", team:"ops", t:"06:52", txt:"Gates open 07:30 for Cars & Coffee. Radios on, check in at your post."},
-    {by:"Ops Director", team:"ops", t:"09:40", txt:"Weather holding. Rain plan not in effect."}
-  ],
-  team: [
-    {by:"Gate Lead", team:"gates", t:"07:05", txt:"Main Gate: 4 scanners on lane 1-4, VIP lane on the right."},
-    {by:"Staff B", team:"gates", t:"07:41", txt:"Lane 3 scanner reconnecting, using offline mode.", loc:false},
-    {by:"Gate Lead", team:"gates", t:"07:44", txt:"Shared location: Main Gate, lane 3", loc:true}
-  ],
-  leads: [{by:"Parking Lead", team:"parking", t:"08:10", txt:"Lot B at 80%. Sending overflow to Lot C."}],
-  ops: [{by:"Ops Desk", team:"ops", t:"08:15", txt:"Need anything at your post? Message here."}]
-};
-const ALERTS0 = [
-  {id:1, lvl:"urgent", t:"10:12", to:"Gates", txt:"Main Gate line over 15 minutes. Two staff from VIP Gate move to Main Gate lanes 5 and 6 now.", ack:false},
-  {id:2, lvl:"info", t:"09:55", to:"Your shift", txt:"Your next post: VIP Gate at 12:30. Leave Ops Tent break at 12:25.", ack:false},
-  {id:3, lvl:"info", t:"09:30", to:"All staff", txt:"Bellevue Car Display starts 11:00. Expect traffic on Bellevue Ave until 13:30.", ack:true}
-];
-
-// Work email domains allowed into the staff app. Confirm this list with Michael before launch.
-// Gate check-in codes. Must match GATES in the attendee app. Guests scan "AUDRAIN-CHECKIN:<event>:<gate>".
-const GATES = {
-  MAIN:   {name:"Main Gate, Fort Adams", ev:"ACMW", code:"4821"},
-  VIP:    {name:"VIP Gate, Fort Adams", ev:"ACMW", code:"7350"},
-  TOWN:   {name:"Town event door", ev:"ACMW", code:"5163"},
-  MUSEUM: {name:"Museum entrance, 222 Bellevue Ave", ev:"AAM", code:"2266"}
-};
-// STAFF_LOCK: false = open (Michael 2026-10-09: "unlock them, we can lock it up later"): the demo runs for anyone and a work-email
-// sign-in turns on the live tools. Set true and nobody gets past the sign-in screen without a real staff account (Supabase).
-const STAFF_LOCK = false;
+// STAFF_LOCK (2026-10-29): a signed-out visitor sees only the sign-in screen. The page source carries no teams, posts,
+// people or gate codes: the event plan comes from staff.event_plan / staff.my_day, and the printed gate codes stay in
+// tix.gates (leads only). A demo with labelled sample data runs only behind ?demo=1 (demo.js, never loaded otherwise).
+const STAFF_LOCK = true;
+const DEMO = !!window.STAFF_DEMO_MODE, D = DEMO ? (window.STAFF_DEMO || null) : null;
+// Work email domains allowed into the staff app (staff.allowed_domains is the real check; staff.invites comes first).
 const STAFF_DOMAINS = ["audrainautomuseum.org","audrainconcours.com","mwmwealth.com"];
+const APP = "concours", TZ = "America/New_York", OFF = "Not switched on yet";
 const PRESETS = [["here","Need you at {post} now"],["late","Running 10 min late"],["break","Break relief needed"],["clear","All clear"],["custom","Custom message"]];
-const store = { get(k,f){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):f; }catch(e){ return f; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
+const store = { get(k,f){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):f; }catch(e){ return f; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }, del(k){ try{ localStorage.removeItem(k); }catch(e){} } };
 const state = {
-  tab: store.get("st.tab","shift"), team: store.get("st.team","gates"), day:"2026-10-03",
-  chan:"team", msgs: store.get("st.msgs", SEED), alerts: store.get("st.alerts", ALERTS0),
-  checkin: store.get("st.checkin", {}), viewTeam:null, chatSeen:false,
-  session: store.get("st.session", null), pings: store.get("st.pings", []), dropping:false, dropLL:null, dirDraft:null
+  tab: store.get("st.tab","shift"), team: DEMO ? store.get("st.team","gates") : null, day:null,
+  chan:"team", msgs: DEMO ? store.get("st.msgs", D ? D.SEED : {}) : {}, alerts: DEMO ? store.get("st.alerts", D ? D.ALERTS0 : []) : [],
+  checkin: DEMO ? store.get("st.checkin", {}) : {}, viewTeam:null, chatSeen:false, incFilter:"open",
+  session: null, pings: DEMO ? store.get("st.pings", []) : [], dropping:false, dropLL:null, dirDraft:null,
+  incidents: DEMO && D ? D.INCIDENTS.slice() : []
 };
 const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = t => { const [h,m]=t.split(":").map(Number); return ((h%12)||12)+":"+String(m).padStart(2,"0")+((h>=12&&h<24)?" PM":" AM"); };
-const dname = d => new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
-const T = () => TEAMS[state.team];
-const myShifts = () => (SHIFTS[state.team]||[]);
-const DAYS = () => [...new Set(myShifts().map(s=>s[0]))];
-// Demo clock: pretend it is Saturday 10:15 during the event so "now" and "next" read correctly.
-const DEMO_NOW = {d:"2026-10-03", t:"10:15"};
-const mins = t => { const [h,m]=t.split(":").map(Number); return h*60+m; };
-function nowNext(){
-  const list = myShifts().filter(s=>s[0]===DEMO_NOW.d);
-  const n = mins(DEMO_NOW.t);
-  const cur = list.find(s=>mins(s[1])<=n && n<mins(s[2]));
-  const nxt = list.find(s=>mins(s[1])>n);
-  return {cur: cur || list[0] || myShifts()[0], nxt};
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---------- The event plan: teams, posts, gates, guest transport. Demo: demo.js. Live: staff.event_plan + ops.live,
+// cached on the phone so a cold start with no signal still has them. Nothing here is filled in from samples in live mode.
+let TEAMS = {}, POSTS = {}, GATES = {}, GUEST = {lots:[], stops:[], routes:[], vehicles:[], loop:""}, GATE_SRC = "";
+// Gate identifiers only (no printed codes): the 2026 gates, used just until staff.event_plan or tix.gates answer, so a
+// device that has never synced can still name its gate. The scanner needs the identifier, never the code.
+const LEGACY_GATES = [["AUDRAIN-CHECKIN:ACMW:MAIN","Main Gate, Fort Adams"],["AUDRAIN-CHECKIN:ACMW:VIP","VIP Gate, Fort Adams"],["AUDRAIN-CHECKIN:ACMW:TOWN","Town event door"],["AUDRAIN-CHECKIN:AAM:MUSEUM","Museum entrance, 222 Bellevue Ave"]];
+const gateKey = code => String(code||"").split(":").pop().toUpperCase();
+function setGates(list, src){
+  const g = {};
+  (list||[]).forEach(x=>{ if(!x || !x.code) return; const k = gateKey(x.code);
+    g[k] = {code:x.code, name:x.name||k, ev:x.area||String(x.code).split(":")[1]||"", zone:x.zone||null, kind:x.kind||"entry", pin:x.pin||null, ll:(x.lat!=null && x.lng!=null) ? [Number(x.lat), Number(x.lng)] : null}; });
+  if(!Object.keys(g).length) return false;
+  GATES = g; GATE_SRC = src; if(!GATES[state.gate]) state.gate = Object.keys(GATES)[0];
+  return true;
 }
+function legacyGates(){ setGates(LEGACY_GATES.map(([code,name])=>({code, name})), "builtin"); }
+function applyPlan(plan){
+  TEAMS = {}; POSTS = {};
+  if(plan && Array.isArray(plan.posts)) plan.posts.forEach(p=>{ if(!p || !p.id || p.active===false) return;
+    POSTS[p.id] = {id:p.id, code:p.code, name:p.name||p.code||"Post", team:p.team||null, ll:(p.lat!=null && p.lng!=null) ? [Number(p.lat), Number(p.lng)] : null, where:p.place||p.zone||"", zone:p.zone, sample:!!p.sample, notes:p.notes||""}; });
+  const byCode = c => (Object.values(POSTS).find(p=>p.code===c)||{}).id || null;
+  if(plan && Array.isArray(plan.teams)) plan.teams.forEach(t=>{ if(!t || !t.name || t.active===false) return;
+    TEAMS[t.name] = {name:t.label||t.name, short:t.short_name||t.label||t.name, c:t.color||"#8c99b3", lead:t.lead_name||"", lead_user_id:t.lead_user_id||null, radio:t.radio_channel||"", base:byCode(t.base_post), sample:!!t.sample, sort:t.sort||0}; });
+  if(!(plan && Array.isArray(plan.gates) && setGates(plan.gates, "plan"))){ if(!(LIVE.tixGates && setGates(LIVE.tixGates, "table"))) legacyGates(); }
+}
+function applyOps(o){
+  const fresh = at => at && Date.now() - Date.parse(at) < 3*60*1000;   // ops.live keeps 3 minutes; an older cached fix is not drawn
+  o = (o && typeof o==="object" && !Array.isArray(o)) ? o : {};
+  const routes = Array.isArray(o.routes) ? o.routes : [];
+  GUEST = {
+    lots: (o.lots||[]).map(l=>({id:l.id, name:l.name, ll:(l.lat!=null && l.lng!=null) ? [Number(l.lat), Number(l.lng)] : null, status:l.status||"open", capacity:l.capacity, note:l.note||"", hours:l.hours||"", updated_at:l.updated_at})),
+    routes: routes.map(r=>({id:r.id, name:r.name, color:r.color||"#DBAB1A", path:Array.isArray(r.path) ? r.path : [], headway:r.headway_min})),
+    stops: routes.flatMap(r=>(r.stops||[]).map(s=>({name:s.name, ll:[Number(s.lat), Number(s.lng)], route:r.name, eta:s.eta_min}))).filter(s=>isFinite(s.ll[0])),
+    vehicles: (o.vehicles||[]).filter(v=>fresh(v.at) && v.lat!=null).map(v=>({vehicle_id:v.vehicle_id||v.id, name:v.name||"Trolley", route_id:v.route_id, ll:[Number(v.lat), Number(v.lng)], at:v.at,
+      color:((routes.find(r=>r.id===v.route_id))||{}).color || "#DBAB1A"})),
+    loop: routes.map(r=>r.name + (r.headway_min ? " every " + r.headway_min + " min" : "")).join(" · ")
+  };
+}
+function loadDemo(){
+  TEAMS = D.TEAMS; POSTS = D.POSTS; GUEST = Object.assign({routes:[]}, D.GUEST);
+  setGates(Object.entries(D.GATES).map(([k,g])=>({code:"AUDRAIN-CHECKIN:" + g.ev + ":" + k, name:g.name, pin:g.pin})), "demo");
+}
+const teamInfo = k => TEAMS[k] || {name:k ? k : "No team yet", short:k || "Staff", c:"#DBAB1A", lead:"", radio:"", base:null};
+const T = () => teamInfo(state.team);
+
+// ---------- Time: everything is shown in Eastern time. Demo runs on a fixed clock (Sat Oct 3, 10:15 AM).
+const nowMs = () => DEMO && D ? Date.parse(D.NOW) : Date.now();
+const eastDay = (d) => new Intl.DateTimeFormat("en-CA", {timeZone:TZ}).format(d instanceof Date ? d : new Date(d==null ? Date.now() : d));
+const fmtT = ms => new Date(ms).toLocaleTimeString("en-US", {timeZone:TZ, hour:"numeric", minute:"2-digit"});
+const dname = d => new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+const hm = iso => new Date(iso).toLocaleTimeString("en-GB", {timeZone:TZ, hour:"2-digit", minute:"2-digit"});
+function now(){ return hm(new Date().toISOString()); }
+function untilTxt(ms){ const m = Math.round(ms/60000); return m < 60 ? m + " min" : Math.floor(m/60) + " h " + String(m%60).padStart(2,"0") + " min"; }
+
+// ---------- Shifts, normalised: {id, s, e (ms), day (Eastern), post (POSTS key), task, event, team}
+function demoShifts(){ return ((D && D.SHIFTS[state.team])||[]).map((x,i)=>({id:state.team+":"+i, s:Date.parse(x[0]+"T"+x[1]+":00-04:00"), e:Date.parse(x[0]+"T"+x[2]+":00-04:00"), day:x[0], post:x[3], task:x[4], event:x[5], team:state.team})); }
+function liveShift(x){
+  if(!x || !x.id) return null;
+  if(x.post && x.post.id && !POSTS[x.post.id]) POSTS[x.post.id] = {id:x.post.id, code:x.post.code, name:x.post.name||"Post", team:x.team, ll:(x.post.lat!=null && x.post.lng!=null) ? [Number(x.post.lat), Number(x.post.lng)] : null, where:x.post.place||x.post.zone||""};
+  const s = Date.parse(x.starts_at), e = Date.parse(x.ends_at);
+  return {id:x.id, s, e, day:eastDay(s), post:x.post_id || (x.post && x.post.id) || null, task:x.role_note || (Array.isArray(x.tasks) ? x.tasks.join("; ") : "") || "", tasks:x.tasks||[], event:x.event_name||"", team:x.team, notes:x.notes||""};
+}
+const myShifts = () => DEMO ? demoShifts() : LIVE.shifts;
+const DAYS = () => [...new Set(myShifts().map(s=>s.day))];
+function nowNext(){
+  const list = myShifts(), n = nowMs();
+  const cur = list.find(s=>s.s<=n && n<s.e), nxt = list.find(s=>s.s>n);
+  return {cur: cur || (DEMO ? (list.find(s=>s.day===eastDay(n)) || list[0]) : null), nxt};
+}
+const curPost = () => { const c = nowNext().cur; return c && c.post ? c.post : (T().base || Object.keys(POSTS)[0] || null); };
+const postName = k => (POSTS[k]||{}).name || "Post not set";
+function lastCheck(shiftId){ const l = LIVE.checkins.filter(c=>c.shift_id===shiftId).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)); return l[0] || null; }
 
 const views = {
   shift(){
-    const {cur, nxt} = nowNext(); const tm = T();
-    if(!state.day || !DAYS().includes(state.day)) state.day = DAYS().includes(DEMO_NOW.d) ? DEMO_NOW.d : DAYS()[0];
-    const key = cur ? cur.join("|") : ""; const done = state.checkin[key];
-    const p = cur ? POSTS[cur[3]] : null;
+    const {cur, nxt} = nowNext(), tm = T(), live = isLive(), days = DAYS(), today = eastDay(nowMs());
+    if(!state.day || !days.includes(state.day)) state.day = days.includes(today) ? today : days[0];
+    let top = "";
+    if(DEMO) top = `<div class="notice">Demo: sample staffing plan on the 2026 schedule. Demo clock: Sat Oct 3, 10:15 AM.</div>`;
+    else if(LIVE.missing.myday && !myShifts().length) top = `<section class="panel" style="padding:14px;display:flex;flex-direction:column;gap:4px"><div class="label">My day</div><div class="ti">${OFF}</div><div class="sub">Your shifts and posts show here once the Ops desk loads the event plan. Chat, pings, alerts and the Gate tab work now.</div></section>`;
+    else if(!myShifts().length) top = `<section class="panel" style="padding:14px;display:flex;flex-direction:column;gap:4px"><div class="label">My day</div><div class="ti">No shifts for you yet</div><div class="sub">Your lead or the Ops desk adds them. They show here with where to be and when.</div></section>`;
+    const shiftPanel = (s, label) => {
+      const p = POSTS[s.post], key = String(s.id);
+      const ck = live ? lastCheck(s.id) : (state.checkin[key] ? {kind:"in", at:state.checkin[key]} : null);
+      const leadSees = live && (ck && ck.lead_can_see!=null ? ck.lead_can_see : LIVE.leadCanSee);
+      const near = s.s - nowMs() <= 45*60000;   // check in from 45 minutes before the start
+      const ckHtml = !near ? "" : ck && ck.kind==="in" ? `<span class="pill" style="background:var(--ok);color:#fff">Checked in ${esc(live ? hm(ck.at) : ck.at)}${ck.pending ? " (sending)" : ""}</span>${leadSees ? `<span class="sub" data-leadsees="1">Your lead can see this</span>` : ""}${live ? `<button class="btn ghost" type="button" data-checkin="${esc(key)}|break" style="padding:7px 10px">On break</button><button class="btn ghost" type="button" data-checkin="${esc(key)}|out" style="padding:7px 10px">Check out</button>` : ""}`
+        : ck && ck.kind==="break" ? `<span class="pill" style="background:var(--gold);color:#16120a">On break since ${esc(hm(ck.at))}</span><button class="btn ok" type="button" data-checkin="${esc(key)}|in">Back at post</button>`
+        : ck && ck.kind==="out" ? `<span class="pill" style="background:var(--panel-2);color:var(--muted)">Checked out ${esc(hm(ck.at))}</span>`
+        : `<button class="btn ok" type="button" data-checkin="${esc(key)}|in">Check in at post</button>`;
+      return `<section class="panel now" id="${label==="Be here now" ? "nowPanel" : "nextPanel"}">
+        <div class="label">${label}</div>
+        <div class="where">${esc(postName(s.post))}</div>
+        <div class="when">${fmtT(s.s)} to ${fmtT(s.e)} · ${dname(s.day)}${s.s > nowMs() ? ` · in ${untilTxt(s.s - nowMs())}` : ""}</div>
+        ${s.task || s.event ? `<div class="task">${esc(s.task)}${s.event ? (s.task ? " · " : "") + esc(s.event) : ""}</div>` : ""}
+        <div class="kv"><span><b>Team</b> ${esc(tm.name)}</span>${tm.lead ? `<span><b>Lead</b> ${esc(tm.lead)}</span>` : ""}${tm.radio ? `<span><b>Radio</b> ${esc(tm.radio)}</span>` : ""}</div>
+        ${p && p.where ? `<div class="sub">${esc(p.where)}</div>` : ""}
+        <div class="btns" style="align-items:center">${ckHtml}${p && p.ll ? `<button class="btn ghost" type="button" data-showpost="${esc(s.post)}">Show on map</button>` : ""}<button class="btn ghost" type="button" data-tab="chat">Team chat</button></div>
+      </section>`;
+    };
     return `<div class="view">
-      ${isLive() ? `<div class="notice">Live: chat, pings, alerts and the Gate tab are connected. Shifts below are still the sample plan (demo clock Sat Oct 3, 10:15 AM).</div>` : `<div class="notice">Mockup. Sample staffing plan on the 2026 schedule. Demo clock: Sat Oct 3, 10:15 AM.</div>`}
-      ${cur ? `<section class="panel now">
-        <div class="label">Be here now</div>
-        <div class="where">${esc(p.name)}</div>
-        <div class="when">${fmt(cur[1])} to ${fmt(cur[2])} · ${dname(cur[0])}</div>
-        <div class="task">${esc(cur[4])}${cur[5] ? " · " + esc(cur[5]) : ""}</div>
-        <div class="kv"><span><b>Team</b> ${esc(tm.name)}</span><span><b>Lead</b> ${esc(tm.lead)}</span><span><b>Radio</b> ${tm.radio}</span></div>
-        <div class="sub">${esc(p.where)}</div>
-        <div class="btns">${done ? `<span class="pill" style="background:var(--ok);color:#fff">Checked in ${done}</span>` : `<button class="btn ok" type="button" data-checkin="${esc(key)}">Check in at post</button>`}<button class="btn ghost" type="button" data-showpost="${cur[3]}">Show on map</button><button class="btn ghost" type="button" data-tab="chat">Team chat</button></div>
-      </section>` : `<div class="notice">No shift assigned for this team.</div>`}
-      ${nxt ? `<section class="panel" style="padding:14px;display:flex;flex-direction:column;gap:4px"><div class="label">Next</div><div class="ti">${esc(POSTS[nxt[3]].name)} at ${fmt(nxt[1])}</div><div class="sub">${esc(nxt[4])}. You'll get an alert 15 minutes before with walking time.</div></section>` : ""}
-      <section class="panel" style="padding:14px;display:flex;flex-direction:column;gap:6px"><div class="label">Gate check-in code</div><div class="sub">Show or print the QR guests scan with their own phone to check themselves in.</div><div class="btns"><button class="btn" type="button" data-gateqr="MAIN">Show gate code</button></div></section>
-      <section style="display:flex;flex-direction:column;gap:10px">
+      ${top}
+      ${cur ? shiftPanel(cur, "Be here now") : ""}
+      ${nxt ? (cur ? `<section class="panel" style="padding:14px;display:flex;flex-direction:column;gap:4px" id="nextPanel"><div class="label">Next shift</div><div class="ti">${esc(postName(nxt.post))} at ${fmtT(nxt.s)}${dname(nxt.day)!==dname(eastDay(nowMs())) ? " · " + dname(nxt.day) : ""}</div><div class="sub">${esc(nxt.task || "")}${nxt.task ? ". " : ""}You get an alert 15 minutes before, with walking time.</div></section>` : shiftPanel(nxt, "Next shift")) : ""}
+      <div class="btns"><button class="btn ghost" type="button" data-report="1">Report an incident</button><button class="btn ghost" type="button" data-report="lost_found">Log a found item</button></div>
+      ${days.length ? `<section style="display:flex;flex-direction:column;gap:10px">
         <h2>My schedule</h2>
-        <div class="days" role="group" aria-label="Day">${DAYS().map(d=>`<button type="button" data-day="${d}" aria-pressed="${d===state.day}">${dname(d)}</button>`).join("")}</div>
-        <div class="list">${myShifts().filter(s=>s[0]===state.day).map(s=>`<div class="item"><div class="t">${fmt(s[1])}<span>to ${fmt(s[2])}</span></div><div><div class="ti">${esc(POSTS[s[3]].name)}</div><div class="sub">${esc(s[4])}</div></div><button class="btn ghost" type="button" data-showpost="${s[3]}" style="padding:7px 10px">Map</button></div>`).join("")}</div>
-      </section>
+        <div class="days" role="group" aria-label="Day">${days.map(d=>`<button type="button" data-day="${d}" aria-pressed="${d===state.day}">${dname(d)}</button>`).join("")}</div>
+        <div class="list" id="schedList">${myShifts().filter(s=>s.day===state.day).map(s=>`<div class="item"><div class="t">${fmtT(s.s)}<span>to ${fmtT(s.e)}</span></div><div><div class="ti">${esc(postName(s.post))}</div><div class="sub">${esc(s.task)}</div></div>${POSTS[s.post] && POSTS[s.post].ll ? `<button class="btn ghost" type="button" data-showpost="${esc(s.post)}" style="padding:7px 10px">Map</button>` : "<span></span>"}</div>`).join("")}</div>
+      </section>` : ""}
     </div>`;
   },
-  chat(){
+  chat(){   // demo chat (sample messages); live chat is liveChat()
     state.chatSeen = true; $("#chatDot").hidden = true;
-    const ch = CHANNELS[state.chan], list = state.msgs[state.chan] || [];
+    const ch = D.CHANNELS[state.chan], list = state.msgs[state.chan] || [];
     const chName = state.chan==="team" ? T().name : ch.name;
     return `<div class="view">
-      <div class="chan" role="group" aria-label="Channels">${Object.entries(CHANNELS).map(([k,c])=>`<button type="button" data-chan="${k}" aria-pressed="${k===state.chan}">${k==="team"?`<span class="sw" style="background:${T().c}"></span>${esc(T().short)}`:esc(c.name)}</button>`).join("")}</div>
+      <div class="notice">Demo chat: sample messages.</div>
+      <div class="chan" role="group" aria-label="Channels">${Object.entries(D.CHANNELS).map(([k,c])=>`<button type="button" data-chan="${k}" aria-pressed="${k===state.chan}">${k==="team"?`<span class="sw" style="background:${T().c}"></span>${esc(T().short)}`:esc(c.name)}</button>`).join("")}</div>
       <div><h2>${esc(chName)}</h2><div class="sub">${esc(state.chan==="team" ? T().radio + " · " + T().size + " people" : ch.note)}</div></div>
-      <div class="msgs" id="msgs">${list.map(m=>{ const mine = m.me; const c = TEAMS[m.team]?.c || "#888"; return `<div class="msg${mine?" me":""}${m.loc?" loc":""}"><div class="by">${mine?"":`<span class="sw" style="background:${c}"></span>`}${esc(m.by)} · ${m.t}</div><div class="bub">${m.loc?"📍 ":""}${esc(m.txt)}</div></div>`; }).join("")}</div>
+      <div class="msgs" id="msgs">${list.map(m=>{ const mine = m.me; const c = (TEAMS[m.team]||{}).c || "#888"; return `<div class="msg${mine?" me":""}${m.loc?" loc":""}"><div class="by">${mine?"":`<span class="sw" style="background:${c}"></span>`}${esc(m.by)} · ${m.t}</div><div class="bub">${m.loc?"📍 ":""}${esc(m.txt)}</div></div>`; }).join("")}</div>
       <form class="compose" id="composeForm"><button type="button" class="btn ghost" data-shareloc="1" aria-label="Share my location" style="padding:8px 10px">Pin</button><button type="button" class="btn ghost" data-ping="${state.chan==="team" ? "team:"+state.team : "all:all"}" style="padding:8px 10px">Ping</button><input id="msgIn" placeholder="Message ${esc(chName)}" autocomplete="off"><button class="btn" type="submit">Send</button></form>
     </div>`;
   },
   map(){
-    const mine = new Set(myShifts().map(x=>x[3]));
+    const mine = new Set(myShifts().map(x=>x.post)), live = isLive(), canPin = DEMO || can("lead");
+    const posts = Object.entries(POSTS).filter(([k,p])=>mine.has(k));
     return `<div class="view">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Posts</h2><label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="guestLayer" ${state.guest!==false?"checked":""}> Guest parking &amp; trolley</label></div>
-      <div class="zoombtns"><button class="btn" type="button" data-placepin="1" id="placeBtn">${placing ? "Tap the map to place…" : "Place pin"}</button><a class="btn ghost" style="text-decoration:none" href="https://www.google.com/maps/@41.4815,-71.3150,14z/data=!5m1!1e1" target="_blank" rel="noopener">Live traffic</a><button class="btn ghost" type="button" data-zoom="fort">Fort Adams</button><button class="btn ghost" type="button" data-zoom="town">Bellevue Ave posts</button><button class="btn ghost" type="button" data-zoom="all">Everything</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Posts</h2><label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="guestLayer" ${state.guest!==false?"checked":""}> Guest parking &amp; trolleys</label></div>
+      ${live && LIVE.missing.plan ? `<div class="notice">Posts: ${OFF}. The map shows parking, trolleys and shared pins; post markers appear once the Ops desk loads the event plan.</div>` : ""}
+      <div class="zoombtns">${canPin ? `<button class="btn" type="button" data-placepin="1" id="placeBtn">${placing ? "Tap the map to place…" : "Place pin"}</button>` : ""}<a class="btn ghost" style="text-decoration:none" href="https://www.google.com/maps/@41.4815,-71.3150,14z/data=!5m1!1e1" target="_blank" rel="noopener">Live traffic</a><button class="btn ghost" type="button" data-zoom="fort">Fort Adams</button><button class="btn ghost" type="button" data-zoom="town">Bellevue Ave posts</button><button class="btn ghost" type="button" data-zoom="all">Everything</button></div>
       <div class="mapbox"><div id="smap" role="application" aria-label="Map of staff posts"></div></div>
-      <div class="sub">Pinch to zoom to street level. Use Place pin to drop meeting points, hazards, vehicles or notes. Pin colour = team stationed there. Dashed ring = your posts. Fort Adams post positions are sample placements until Ops sets the site plan.</div>
+      <div class="sub">Pinch to zoom to street level. Pin colour = team stationed there. Dashed ring = your posts. ${canPin ? "Place pin drops meeting points, hazards or notes everyone on staff sees." : "Leads place shared pins."}${Object.values(POSTS).some(p=>p.sample) ? " Fort Adams posts marked sample are placeholders until Ops sets the site plan." : ""}</div>
+      <h2>Parking lots</h2>
+      <div class="list" id="lotList">${lotRows()}</div>
+      ${GUEST.vehicles.length || GUEST.routes.length ? `<div class="sub" id="trolleyLine">${GUEST.vehicles.length} trolley${GUEST.vehicles.length===1?"":"s"} live on the map${GUEST.loop ? " · " + esc(GUEST.loop) : ""}.</div>` : live ? `<div class="sub" id="trolleyLine">No trolleys reporting right now.</div>` : ""}
       <h2>My posts</h2>
-      <div class="list">${Object.entries(POSTS).filter(([k])=>mine.has(k)).map(([k,p])=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="ti">${esc(p.name)}</div><div class="sub">${esc(p.where)}</div></div><button class="btn ghost" type="button" data-flypost="${k}" style="padding:7px 10px">Locate</button></div>`).join("") || `<div class="item"><div class="sub">No posts assigned.</div></div>`}</div>
+      <div class="list">${posts.map(([k,p])=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="ti">${esc(p.name)}</div><div class="sub">${esc(p.where)}</div></div>${p.ll ? `<button class="btn ghost" type="button" data-flypost="${esc(k)}" style="padding:7px 10px">Locate</button>` : "<span></span>"}</div>`).join("") || `<div class="item" style="grid-template-columns:1fr"><div class="sub">No posts assigned.</div></div>`}</div>
     </div>`;
   },
-  team(){
+  team(){   // demo roster (placeholder names); live roster is liveTeam()
     const vt = state.viewTeam;
     return `<div class="view">
+      <div class="notice">Demo roster: names are placeholders.</div>
       <h2>Team designations</h2>
-      <div class="teams">${Object.entries(TEAMS).map(([k,t])=>`<button type="button" class="team" style="--c:${t.c}" data-viewteam="${k}" aria-pressed="${vt===k}"><span class="n">${esc(t.name)}</span><span class="sub">${t.size} people · ${t.radio}</span><span class="sub">Base: ${esc(POSTS[t.base].name)}</span>${k===state.team?`<span class="pill" style="background:${t.c};color:#0c1524;align-self:flex-start">Your team</span>`:""}</button>`).join("")}</div>
+      <div class="teams">${Object.entries(TEAMS).map(([k,t])=>`<button type="button" class="team" style="--c:${t.c}" data-viewteam="${k}" aria-pressed="${vt===k}"><span class="n">${esc(t.name)}</span><span class="sub">${t.size} people · ${t.radio}</span><span class="sub">Base: ${esc(postName(t.base))}</span>${k===state.team?`<span class="pill" style="background:${t.c};color:#0c1524;align-self:flex-start">Your team</span>`:""}</button>`).join("")}</div>
       ${vt ? `<section style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>${esc(TEAMS[vt].name)} roster</h2><span class="btns"><button class="btn" type="button" data-ping="team:${vt}" style="padding:7px 12px">Ping team</button><button class="btn ghost" type="button" data-dirs="team:${vt}" style="padding:7px 12px">Directions</button></span></div>
-        <div class="list roster">${ROSTER_ROLES.slice(0, Math.min(8, TEAMS[vt].size)).map((r,i)=>`<div class="item" style="--c:${TEAMS[vt].c}"><div class="av">${SAMPLE_NAMES[i].split(" ").map(w=>w[0]).join("")}</div><div><div class="ti">${esc(i===0?TEAMS[vt].lead:SAMPLE_NAMES[i])}</div><div class="sub">${r} · ${esc(POSTS[(SHIFTS[vt]||[[0,0,0,TEAMS[vt].base]])[Math.min(i,(SHIFTS[vt]||[1]).length-1)][3]].name)}</div></div><span class="btns" style="flex-wrap:nowrap"><button class="btn ghost" type="button" data-ping="person:${esc(i===0?TEAMS[vt].lead:SAMPLE_NAMES[i])}" style="padding:7px 10px">Ping</button><button class="btn ghost" type="button" data-dm="${esc(i===0?TEAMS[vt].lead:SAMPLE_NAMES[i])}" style="padding:7px 10px">Message</button></span></div>`).join("")}</div>
+        <div class="list roster">${D.ROSTER_ROLES.slice(0, Math.min(8, TEAMS[vt].size)).map((r,i)=>{ const nm = i===0 ? TEAMS[vt].lead : D.SAMPLE_NAMES[i]; const sh = D.SHIFTS[vt]||[[0,0,0,TEAMS[vt].base]]; return `<div class="item" style="--c:${TEAMS[vt].c}"><div class="av">${D.SAMPLE_NAMES[i].split(" ").map(w=>w[0]).join("")}</div><div><div class="ti">${esc(nm)}</div><div class="sub">${r} · ${esc(postName(sh[Math.min(i,sh.length-1)][3]))}</div></div><span class="btns" style="flex-wrap:nowrap"><button class="btn ghost" type="button" data-ping="person:${esc(nm)}" style="padding:7px 10px">Ping</button><button class="btn ghost" type="button" data-dm="${esc(nm)}" style="padding:7px 10px">Message</button></span></div>`; }).join("")}</div>
         <div class="sub">Showing ${Math.min(8,TEAMS[vt].size)} of ${TEAMS[vt].size}. Names are placeholders.</div></section>` : `<div class="notice">Tap a team to see its roster, posts and radio channel.</div>`}
     </div>`;
   },
-  alerts(){
+  alerts(){   // demo alerts; live alerts are liveAlerts()
     $("#alertDot").hidden = true;
     return `<div class="view">
+      <div class="notice">Demo alerts and pings: sample data, replies are simulated.</div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Pings &amp; directions</h2><span class="btns"><button class="btn" type="button" data-ping="team:${state.team}">Ping</button><button class="btn ghost" type="button" data-dirs="1">Send directions</button></span></div>
       <div class="list">${state.pings.length ? state.pings.map(pingRow).join("") : `<div class="item" style="grid-template-columns:1fr"><div class="sub">No pings yet. Ping a person, a team or everyone at a post; their replies show here.</div></div>`}</div>
       <button class="btn ghost" type="button" data-simin="1" style="align-self:flex-start">Simulate an incoming ping (demo)</button>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Dispatch alerts</h2><button class="btn" type="button" data-compose="1">Send alert</button></div>
       <div class="list">${state.alerts.map(a=>`<div class="alert ${a.lvl}${a.ack?" done":""}"><div class="bar"></div><div style="display:flex;flex-direction:column;gap:6px"><div class="sub">${a.lvl==="urgent"?`<span class="pill" style="background:var(--urgent);color:#fff">Urgent</span> `:""}${a.t} · to ${esc(a.to)}</div><div class="ti">${esc(a.txt)}</div>${a.ack?`<div class="sub">Acknowledged</div>`:`<div><button class="btn ok" type="button" data-ack="${a.id}" style="padding:7px 12px">Acknowledge</button></div>`}</div></div>`).join("")}</div>
-      <div class="notice">Shift alerts are automatic: 15 minutes before every post change, with where to go and walking time. Leads and Ops can send to a team, a post or everyone.</div>
+      <div class="notice">Shift alerts are automatic: 15 minutes before every shift, with where to go and walking time. Leads and Ops send to a team, a post, a role or everyone.</div>
     </div>`;
   }
 };
 
 function render(){
   document.documentElement.style.setProperty("--team", T().c);
-  $("#whoTxt").textContent = isLive() ? (String(LIVE.me.name||"").split(" ")[0] + " \u00b7 " + T().short) : T().short;
+  $("#whoTxt").textContent = isLive() ? (String(LIVE.me.name||LIVE.me.email||"").split(" ")[0] + " · " + T().short) : DEMO ? "Demo · " + T().short : "Staff";
   document.querySelectorAll(".tabs button").forEach(b=>{ if(b.dataset.tab===state.tab) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
-  const unack = isLive() ? LIVE.ann.filter(a=>!annAcked().has(a.id)).length : state.alerts.filter(a=>!a.ack).length;
-  $("#alertDot").hidden = !unack;
-  $("#alertDot").textContent = unack;
+  const unack = isLive() ? LIVE.ann.filter(a=>!annIsAcked(a) && a.created_by!==LIVE.uid).length : state.alerts.filter(a=>!a.ack).length;
+  $("#alertDot").hidden = !unack; $("#alertDot").textContent = unack;
+  $("#demoBar").hidden = !DEMO; offBar();
   $("#main").innerHTML = views[state.tab]();
   const f = document.getElementById("composeForm"); if(f) f.addEventListener("submit", sendMsg);
   const m = document.getElementById("msgs"); if(m) m.lastElementChild?.scrollIntoView({block:"nearest"});
   if(state.tab==="map") initStaffMap(); else if(smap){ smap.remove(); smap = null; }
   const gl = document.getElementById("guestLayer"); if(gl) gl.addEventListener("change", ()=>{ state.guest = gl.checked; if(smap && guestLayer){ gl.checked ? guestLayer.addTo(smap) : smap.removeLayer(guestLayer); } });
 }
-function go(t){ state.tab = t; store.set("st.tab",t); render(); window.scrollTo(0,0); }
-function now(){ const d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+// "Offline - last synced <time>": shown whenever the live app runs on its phone copy (no signal, or not yet reconnected)
+function offBar(){
+  const el = $("#offBar"); if(!el) return;
+  const show = isLive() && (LIVE.cached || navigator.onLine===false);
+  el.hidden = !show;
+  if(show) el.textContent = "Offline - last synced " + (LIVE.at ? new Date(LIVE.at).toLocaleString("en-US", {timeZone:TZ, weekday:"short", hour:"numeric", minute:"2-digit"}) : "never") + ". Scans, check-ins and reports are saved and send when the signal is back.";
+}
+function go(t){ state.tab = t; store.set("st.tab",t); render(); window.scrollTo(0,0); if(t==="team" && can("lead")) loadBoard(); }
 function sendMsg(ev){
   ev.preventDefault(); const i = $("#msgIn"); const txt = i.value.trim(); if(!txt) return;
   if(isLive()){ i.value = ""; liveSend(txt); return; }
@@ -442,78 +432,110 @@ function sendMsg(ev){
 }
 let tt=null; function toast(m){ const t=$("#toast"); t.textContent=m; t.hidden=false; clearTimeout(tt); tt=setTimeout(()=>t.hidden=true,2600); }
 let lastFocus=null;
+// QR codes: the vendored qrcode-generator (MIT), drawn as SVG
+function drawQR(el, text, size){
+  if(!el) return; el.innerHTML = ""; el.dataset.code = text;
+  if(!window.qrcode){ el.textContent = text; return; }
+  try{ const q = qrcode(0, "M"); q.addData(text); q.make(); const n = q.getModuleCount(), cell = Math.max(2, Math.floor(size/(n+8)));
+    el.innerHTML = q.createSvgTag({cellSize:cell, margin:cell*4}).replace(/fill="black"/g, 'fill="#003057"'); }
+  catch(e){ el.textContent = text; }
+}
 function gateQrSheet(gk){
-  const g = GATES[gk] || GATES.MAIN, payload = "AUDRAIN-CHECKIN:" + g.ev + ":" + gk;
-  openSheet("Gate check-in code", `<div class="field"><label class="label" for="gateSel">Gate</label><select id="gateSel">${Object.entries(GATES).map(([k,x])=>`<option value="${k}" ${k===gk?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div>
+  const g = GATES[gk] || GATES[state.gate] || Object.values(GATES)[0]; if(!g) return;
+  openSheet("Gate check-in code", `<div class="field"><label class="label" for="gateSel">Gate</label><select id="gateSel">${Object.entries(GATES).map(([k,x])=>`<option value="${k}" ${x===g?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div>
     <div style="background:#fff;border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px;color:#003057">
       <div style="font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:12px">Scan to check in</div>
       <div id="gateQR" aria-label="Check-in QR for ${esc(g.name)}"></div>
       <div style="font-weight:800">${esc(g.name)}</div>
-      <div style="font-size:13px">Can't scan? Enter code <b style="font-size:20px;letter-spacing:.2em">${g.code}</b></div>
+      ${g.pin ? `<div style="font-size:13px">Can't scan? Enter code <b style="font-size:20px;letter-spacing:.2em">${esc(g.pin)}</b></div>` : ""}
     </div>
-    <div class="sub">Guests open My Tickets, tap Check in, and scan this. Their phone shows a green ADMITTED screen for you to glance at. Print one sign per lane.</div>
+    <div class="sub">${DEMO ? "Demo: the code shown is a placeholder." : "The printed code comes from the gate list in the database (leads only)."} Guests open My Tickets, tap Check in, and scan this. Print one sign per lane.</div>
     <div class="btns" style="justify-content:flex-end"><button class="btn ghost" type="button" data-printgate="1">Print</button><button class="btn" type="button" data-close="1">Done</button></div>`);
-  const box = document.getElementById("gateQR");
-  if(window.QRCode){ new QRCode(box, {text: payload, width: 220, height: 220, colorDark: "#003057", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M}); }
-  else box.textContent = payload;
+  drawQR(document.getElementById("gateQR"), g.code, 220);
   const sel = document.getElementById("gateSel"); if(sel) sel.addEventListener("change", ()=>gateQrSheet(sel.value));
 }
 function openSheet(title, html){ stopScanner(); lastFocus=document.activeElement; $("#sheetTitle").textContent=title; $("#sheetBody").innerHTML=html; $("#scrim").hidden=false; const f=$("#sheetBody button, #sheetBody select"); if(f) f.focus(); }
 function closeSheet(){ stopScanner(); $("#scrim").hidden=true; if(lastFocus&&lastFocus.focus) lastFocus.focus(); }
 
-
-let smap = null, guestLayer = null, placing = false, pinLayer = null;
-const PIN_TYPES = {post:["Post","#4a90d9"], meet:["Meeting point","#3fae6b"], hazard:["Hazard / closed","#e0533f"], vehicle:["Vehicle / cart","#DBAB1A"], note:["Note","#9aa7bf"]};
-let PINS = (()=>{ try{ return JSON.parse(localStorage.getItem("st.pins")||"[]"); }catch(e){ return []; } })();
-const savePins = () => { try{ localStorage.setItem("st.pins", JSON.stringify(PINS)); }catch(e){} };
+// ---------- Map: posts, parking lots (status), trolley routes + live vehicles (ops.live), shared pins
+let smap = null, guestLayer = null, placing = false, pinLayer = null, vehLayer = null;
+const PIN_TYPES = {info:["Info","#4a90d9"], meet:["Meeting point","#3fae6b"], hazard:["Hazard","#e0533f"], closed:["Closed","#9b2f22"], medical:["Medical","#d94a8c"], other:["Note","#9aa7bf"]};
+const LOT_ST = {open:["Open","#1f8a4c"], filling:["Filling","#c99a12"], full:["Full","#b3261e"], closed:["Closed","#5b6576"]};
+let PINS = DEMO ? store.get("st.pins", []) : [];
+const savePins = () => { if(DEMO) store.set("st.pins", PINS); };
+const allPins = () => isLive() ? LIVE.pins.map(p=>({id:p.id, ll:[p.lat, p.lng], label:p.label, type:p.kind, t:hm(p.created_at), by:whoName(p.created_by)})) : PINS.map((p,i)=>Object.assign({id:i}, p));
 function drawPins(){
   if(!smap) return; if(pinLayer) smap.removeLayer(pinLayer); pinLayer = L.layerGroup().addTo(smap);
-  PINS.forEach((p,i)=>{ const ty = PIN_TYPES[p.type]||PIN_TYPES.note;
-    L.marker(p.ll, {icon:L.divIcon({className:"", html:`<div class="pm" style="width:22px;height:22px;border-radius:6px;background:${ty[1]};color:#fff;border-color:#fff">+</div>`, iconSize:null})})
-      .bindPopup(`<b>${esc(p.label)}</b><br>${ty[0]} \u00b7 placed ${esc(p.t)} by ${esc(p.by)}<br><button type="button" data-delpin="${i}" style="margin-top:6px">Remove</button>`).addTo(pinLayer); });
+  const rm = DEMO || can("lead");
+  allPins().forEach(p=>{ const ty = PIN_TYPES[p.type]||PIN_TYPES.other;
+    L.marker(p.ll, {icon:L.divIcon({className:"", html:`<div class="pm pin" style="width:22px;height:22px;border-radius:6px;background:${ty[1]};color:#fff;border-color:#fff">+</div>`, iconSize:null})})
+      .bindPopup(`<b>${esc(p.label)}</b><br>${ty[0]} · placed ${esc(p.t)} by ${esc(p.by)}${rm ? `<br><button type="button" data-delpin="${esc(p.id)}" style="margin-top:6px">Remove</button>` : ""}`).addTo(pinLayer); });
 }
-function postColor(k){ const t = Object.entries(TEAMS).find(([tk,t])=>t.base===k) || Object.entries(TEAMS).find(([tk])=>(SHIFTS[tk]||[]).some(x=>x[3]===k)); return t ? t[1].c : "#8c99b3"; }
+function postColor(k){ const p = POSTS[k]; if(p && p.team && TEAMS[p.team]) return TEAMS[p.team].c; const t = Object.values(TEAMS).find(t=>t.base===k); return t ? t.c : "#8c99b3"; }
+function lotRows(){
+  if(!GUEST.lots.length) return `<div class="item" style="grid-template-columns:1fr"><div class="sub">${isLive() && LIVE.missing.ops ? "Parking: " + OFF + "." : "No parking lots set up yet."}</div></div>`;
+  const lead = DEMO || can("lead");
+  return GUEST.lots.map(l=>{ const st = LOT_ST[l.status]||LOT_ST.open; return `<div class="item" style="grid-template-columns:minmax(0,1fr) auto" data-lot="${esc(l.id)}"><div><div class="ti">${esc(l.name)}</div><div class="sub">${l.capacity ? esc(l.capacity) + " spaces" : ""}${l.hours ? (l.capacity ? " · " : "") + esc(l.hours) : ""}${l.updated_at ? " · updated " + esc(hm(l.updated_at)) : ""}${l.note ? " · " + esc(l.note) : ""}</div>
+    ${lead ? `<div class="btns" style="margin-top:6px">${Object.entries(LOT_ST).map(([k,v])=>`<button class="btn ${k===l.status?"":"ghost"}" type="button" data-lotset="${esc(l.id)}|${k}" style="padding:5px 9px;font-size:13px" aria-pressed="${k===l.status}">${v[0]}</button>`).join("")}</div>` : ""}</div><span class="pill lotst" style="background:${st[1]};color:#fff">${st[0]}</span></div>`; }).join("");
+}
+function drawGuest(){
+  if(!smap) return; if(guestLayer) smap.removeLayer(guestLayer);
+  guestLayer = L.layerGroup();
+  GUEST.lots.filter(l=>l.ll).forEach(l=>{ const st = LOT_ST[l.status]||LOT_ST.open; L.marker(l.ll, {icon:L.divIcon({className:"", html:`<div class="pm guest" style="width:24px;height:24px;background:${st[1]}">P</div>`, iconSize:null})}).bindPopup(`<b>Parking: ${esc(l.name)}</b><br>${st[0]}${l.hours ? " · " + esc(l.hours) : ""}${l.note ? "<br>" + esc(l.note) : ""}`).addTo(guestLayer); });
+  GUEST.stops.forEach(st=>L.marker(st.ll, {icon:L.divIcon({className:"", html:'<div class="pm stop">T</div>', iconSize:null})}).bindPopup(`<b>Trolley stop: ${esc(st.name)}</b>${st.eta!=null ? "<br>Next in about " + esc(st.eta) + " min" : GUEST.loop ? "<br>" + esc(GUEST.loop) : ""}`).addTo(guestLayer));
+  if(GUEST.routes.length) GUEST.routes.filter(r=>r.path.length>1).forEach(r=>L.polyline(r.path, {color:r.color, weight:3, dashArray:"8 6", opacity:.85}).addTo(guestLayer));
+  else if(GUEST.stops.length>1) L.polyline(GUEST.stops.map(x=>x.ll), {color:"#DBAB1A", weight:3, dashArray:"8 6", opacity:.85}).addTo(guestLayer);
+  if(state.guest!==false) guestLayer.addTo(smap);
+  drawVehicles();
+}
+// Live trolleys, as on the attendee map: ops.live vehicles with a fix under 3 minutes old, redrawn on each refresh
+function drawVehicles(){
+  if(!smap) return; if(vehLayer) smap.removeLayer(vehLayer); vehLayer = L.layerGroup().addTo(smap);
+  GUEST.vehicles.forEach(v=>L.marker(v.ll, {icon:L.divIcon({className:"", html:`<div class="pm veh" data-veh="${esc(v.vehicle_id)}" style="width:26px;height:26px;background:${esc(v.color)};color:#fff;border-color:#fff">\u{1F68B}</div>`, iconSize:null}), zIndexOffset:500})
+    .bindTooltip(esc(v.name) + (v.at ? " · " + esc(hm(v.at)) : ""), {direction:"top", offset:[0,-14]}).addTo(vehLayer));
+}
+const isFort = ll => ll && ll[0] > 41.465 && ll[0] < 41.486 && ll[1] > -71.346 && ll[1] < -71.330;
 function initStaffMap(){
   const el = document.getElementById("smap"); if(!el) return;
-  if(!window.L){ el.innerHTML = '<p class="sub" style="padding:16px">The map could not load. Check your connection.</p>'; return; }
+  if(!window.L){ el.innerHTML = '<p class="sub" style="padding:16px">The map could not load. Reload the app.</p>'; return; }
   if(smap){ smap.remove(); smap = null; }
   smap = L.map(el, {scrollWheelZoom:false}); smap.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, maxNativeZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(smap);
-  const mine = new Set(myShifts().map(x=>x[3]));
-  Object.entries(POSTS).forEach(([k,p])=>{
+  // crossOrigin so the service worker can keep the tiles it sees for the Fort Adams area (no bulk download)
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, maxNativeZoom:19, crossOrigin:true, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(smap);
+  const mine = new Set(myShifts().map(x=>x.post));
+  Object.entries(POSTS).filter(([k,p])=>p.ll).forEach(([k,p])=>{
     const c = postColor(k), m = mine.has(k);
-    const icon = L.divIcon({className:"", html:`<div class="pm${m?" mine":""}" style="width:26px;height:26px;background:${c}">${esc(p.name.split(" ").map(w=>w[0]).join("").slice(0,2))}</div>`, iconSize:null});
-    L.marker(p.ll, {icon, title:p.name}).bindTooltip(p.name, {direction:"top", offset:[0,-14]}).on("click", ()=>showPost(k)).addTo(smap);
+    const icon = L.divIcon({className:"", html:`<div class="pm post${m?" mine":""}" style="width:26px;height:26px;background:${c}">${esc(String(p.name).split(" ").map(w=>w[0]).join("").slice(0,2))}</div>`, iconSize:null});
+    L.marker(p.ll, {icon, title:p.name}).bindTooltip(esc(p.name), {direction:"top", offset:[0,-14]}).on("click", ()=>showPost(k)).addTo(smap);
   });
-  guestLayer = L.layerGroup();
-  GUEST.lots.forEach(l=>L.marker(l.ll, {icon:L.divIcon({className:"", html:'<div class="pm guest" style="width:24px;height:24px">P</div>', iconSize:null})}).bindPopup(`<b>Guest parking: ${esc(l.name)}</b><br>${l.hours} \u00b7 free, first come`).addTo(guestLayer));
-  GUEST.stops.forEach(st=>L.marker(st.ll, {icon:L.divIcon({className:"", html:'<div class="pm stop">T</div>', iconSize:null})}).bindPopup(`<b>Trolley stop: ${esc(st.name)}</b><br>${esc(GUEST.loop)}`).addTo(guestLayer));
-  L.polyline(GUEST.stops.map(x=>x.ll), {color:"#DBAB1A", weight:3, dashArray:"8 6", opacity:.85}).addTo(guestLayer);
-  if(state.guest!==false) guestLayer.addTo(smap);
-  drawPins();
+  drawGuest(); drawPins();
   smap.on("click", ev=>{ if(state.dropping){ state.dropping = false; state.dropLL = [Number(ev.latlng.lat.toFixed(6)), Number(ev.latlng.lng.toFixed(6))]; if(state.dirDraft) state.dirDraft.dest = "drop"; dirSheet(); return; }
     if(!placing) return; placing = false; const b = document.getElementById("placeBtn"); if(b) b.textContent = "Place pin";
     const ll = [Number(ev.latlng.lat.toFixed(6)), Number(ev.latlng.lng.toFixed(6))];
-    openSheet("New pin", `<div class="field"><label class="label" for="pinLabel">Name</label><input id="pinLabel" placeholder="e.g. Water station 2"></div>
+    openSheet("New pin", `<div class="field"><label class="label" for="pinLabel">Name</label><input id="pinLabel" placeholder="e.g. Water station 2" maxlength="80"></div>
       <div class="field"><label class="label" for="pinType">Type</label><select id="pinType">${Object.entries(PIN_TYPES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")}</select></div>
+      <div class="field"><label class="label" for="pinHrs">Keep it for</label><select id="pinHrs"><option value="">Until removed</option><option value="2">2 hours</option><option value="8">Today (8 hours)</option></select></div>
       <div class="sub">${ll[0]}, ${ll[1]}</div>
       <div class="btns" style="justify-content:flex-end"><button class="btn ghost" type="button" data-close="1">Cancel</button><button class="btn" type="button" data-savepin="${ll.join(",")}">Save pin</button></div>`); });
-  zoomTo(mine.size && [...mine].every(k=>POSTS[k].sample) ? "fort" : "all");
+  const mp = [...mine].map(k=>POSTS[k]).filter(p=>p && p.ll);
+  zoomTo(mp.length && mp.every(p=>isFort(p.ll)) ? "fort" : "all");
   setTimeout(()=>smap && smap.invalidateSize(), 60);
 }
 function zoomTo(which){
   if(!smap) return;
-  const pts = Object.values(POSTS).filter(p=> which==="all" ? true : which==="fort" ? p.sample : !p.sample).map(p=>p.ll);
+  const pts = Object.values(POSTS).filter(p=>p.ll && (which==="all" ? true : which==="fort" ? isFort(p.ll) : !isFort(p.ll))).map(p=>p.ll);
+  if(which!=="town") GUEST.lots.filter(l=>l.ll && (which==="all" || isFort(l.ll))).forEach(l=>pts.push(l.ll));
   if(which==="all") GUEST.stops.forEach(x=>pts.push(x.ll));
+  if(!pts.length){ smap.setView(which==="fort" ? [41.4775,-71.3390] : [41.4815,-71.3150], which==="fort" ? 16 : 14); return; }
+  if(pts.length===1){ smap.setView(pts[0], 16); return; }
   smap.fitBounds(L.latLngBounds(pts).pad(which==="fort" ? 0.25 : 0.15));
 }
-
-// ---------- Pings and directions (demo: local only; real delivery needs a backend and push notifications)
-const people = k => { const t = TEAMS[k]; return [t.lead, ...SAMPLE_NAMES.slice(1, Math.min(8, t.size))]; };
+// ---------- Pings and directions (demo: local only, replies simulated; live: liveSendPing / liveSendDir below)
+const people = k => { const t = TEAMS[k]; return [t.lead, ...D.SAMPLE_NAMES.slice(1, Math.min(8, t.size))]; };
 function parseTo(v){ const [kind, key] = v.split(/:(.+)/);
   if(kind==="person") return {kind, key, label:key, rec:[key]};
   if(kind==="team") return {kind, key, label:TEAMS[key].name, rec:people(key).slice(0,3)};
-  if(kind==="post") { const ts = Object.entries(TEAMS).filter(([tk,t])=>t.base===key || (SHIFTS[tk]||[]).some(x=>x[3]===key)); return {kind, key, label:"Everyone at " + POSTS[key].name, rec: ts.length ? ts.map(([tk,t])=>t.lead) : ["Ops Desk"]}; }
+  if(kind==="post") { const ts = Object.entries(TEAMS).filter(([tk,t])=>t.base===key || (D.SHIFTS[tk]||[]).some(x=>x[3]===key)); return {kind, key, label:"Everyone at " + POSTS[key].name, rec: ts.length ? ts.map(([tk,t])=>t.lead) : ["Ops Desk"]}; }
   return {kind:"all", key:"all", label:"All staff", rec:Object.values(TEAMS).map(t=>t.lead)}; }
 function toSelect(sel){
   if(isLive()) return liveToSelect(sel);
@@ -524,12 +546,11 @@ function toSelect(sel){
   if(sel && !o.some(x=>x[0]===sel) && sel.startsWith("person:")) o.unshift([sel, sel.slice(7)]);
   return `<select id="pTo">${o.map(([v,l])=>`<option value="${esc(v)}" ${v===sel?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
 }
-const curPost = () => { const c = nowNext().cur; return c ? c[3] : T().base; };
-const postSelect = (id, sel) => `<select id="${id}">${Object.entries(POSTS).map(([k,p])=>`<option value="${k}" ${k===sel?"selected":""}>${esc(p.name)}</option>`).join("")}</select>`;
+const postSelect = (id, sel) => `<select id="${id}">${Object.entries(POSTS).map(([k,p])=>`<option value="${esc(k)}" ${k===sel?"selected":""}>${esc(p.name)}</option>`).join("")}</select>`;
 function stClass(x){ return x==="On my way" ? "go" : x==="Done" ? "done" : x==="Can't" ? "no" : ""; }
 function pingRow(p){
   const chips = Object.entries(p.status||{}).map(([n,v])=>`<span class="stc ${stClass(v)}">${esc(n)}: ${esc(v)}</span>`).join("");
-  return `<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="sub">${p.dir==="in" ? "From " + esc(p.from) : "To " + esc(p.toLabel)} \u00b7 ${p.t}${p.type==="dir" ? " \u00b7 directions" : ""}</div><div class="ti">${esc(p.msg)}</div>${p.note?`<div class="sub">${esc(p.note)}</div>`:""}<div>${chips}${p.dir==="in" && p.reply ? `<span class="stc ${stClass(p.reply)}">You: ${esc(p.reply)}</span>` : ""}</div></div>${p.type==="dir" ? `<button class="btn ghost" type="button" data-opendir="${p.id}" style="padding:7px 10px">Open map</button>` : ""}</div>`;
+  return `<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="sub">${p.dir==="in" ? "From " + esc(p.from) : "To " + esc(p.toLabel)} · ${p.t}${p.type==="dir" ? " · directions" : ""}</div><div class="ti">${esc(p.msg)}</div>${p.note?`<div class="sub">${esc(p.note)}</div>`:""}<div>${chips}${p.dir==="in" && p.reply ? `<span class="stc ${stClass(p.reply)}">You: ${esc(p.reply)}</span>` : ""}</div></div>${p.type==="dir" ? `<button class="btn ghost" type="button" data-opendir="${p.id}" style="padding:7px 10px">Open map</button>` : ""}</div>`;
 }
 function savePings(){ store.set("st.pings", state.pings.slice(0,60)); }
 function simulateAcks(p){
@@ -539,40 +560,46 @@ function simulateAcks(p){
     if(state.tab==="alerts") render(); }, 1600 + i*900));
 }
 function pingSheet(pre){
+  const hasPosts = Object.keys(POSTS).length > 0;
   openSheet("Ping", `<div class="field"><label class="label" for="pTo">To</label>${toSelect(pre)}</div>
     <div class="label">Message</div>
-    <div class="presets">${PRESETS.map(([k,l],i)=>`<label><input type="radio" name="pMsg" value="${k}" ${i===0?"checked":""}> ${k==="here" ? `Need you at ${postSelect("pPost", curPost())} now` : esc(l)}</label>`).join("")}</div>
+    <div class="presets">${PRESETS.map(([k,l],i)=>`<label><input type="radio" name="pMsg" value="${k}" ${i===0?"checked":""}> ${k==="here" ? (hasPosts ? `Need you at ${postSelect("pPost", curPost())} now` : "Need you at my location now") : esc(l)}</label>`).join("")}</div>
     <div class="field"><label class="label" for="pCustom">Custom message</label><input id="pCustom" placeholder="Type a short message"></div>
     <div class="btns" style="justify-content:flex-end"><button class="btn ghost" type="button" data-close="1">Cancel</button><button class="btn" type="button" data-sendping="1">Send ping</button></div>
-    <div class="sub">Recipients get a banner and a buzz, and reply On my way, Can't or Done. ${isLive() ? "Live: replies show under Alerts." : "Demo: replies are simulated."}</div>`);
+    <div class="sub">Recipients get a banner and a buzz, and reply On my way, Can't or Done. ${isLive() ? "Replies show under Alerts." : "Demo: replies are simulated."}</div>`);
 }
+const herePost = () => { const s = document.getElementById("pPost"); return s ? postName(s.value) : "my location"; };
 function sendPing(){
   if(isLive()) return liveSendPing();
   const to = parseTo($("#pTo").value), k = (document.querySelector('input[name="pMsg"]:checked')||{}).value || "here";
-  let msg = k==="here" ? `Need you at ${POSTS[$("#pPost").value].name} now` : k==="custom" ? ($("#pCustom").value||"").trim() : PRESETS.find(x=>x[0]===k)[1];
+  let msg = k==="here" ? `Need you at ${herePost()} now` : k==="custom" ? ($("#pCustom").value||"").trim() : PRESETS.find(x=>x[0]===k)[1];
   if(!msg){ toast("Type a message first"); return; }
   const p = {id:Date.now(), type:"ping", dir:"out", msg, msgKey:k, toLabel:to.label, rec:to.rec, t:now(), status:Object.fromEntries(to.rec.map(n=>[n,"Sent"]))};
   state.pings.unshift(p); savePings(); closeSheet(); toast("Ping sent to " + to.label); if(state.tab==="alerts") render(); simulateAcks(p);
 }
 function dirSheet(pre){
   const d = state.dirDraft || {};
-  const to = pre && !pre.startsWith("dest:") ? pre : (d.to || "team:"+state.team);
+  const to = pre && !pre.startsWith("dest:") ? pre : (d.to || (state.team ? "team:"+state.team : "all:all"));
   const dest = pre && pre.startsWith("dest:") ? pre.slice(5) : (d.dest || (state.dropLL ? "drop" : curPost()));
+  const opts = Object.entries(POSTS).filter(([k,p])=>p.ll);
   openSheet("Send directions", `<div class="field"><label class="label" for="pTo">To</label>${toSelect(to)}</div>
-    <div class="field"><label class="label" for="dDest">Where</label><select id="dDest">${state.dropLL?`<option value="drop" ${dest==="drop"?"selected":""}>Point dropped on the map (${state.dropLL.map(x=>x.toFixed(5)).join(", ")})</option>`:""}${Object.entries(POSTS).map(([k,p])=>`<option value="${k}" ${k===dest?"selected":""}>${esc(p.name)}</option>`).join("")}</select></div>
+    <div class="field"><label class="label" for="dDest">Where</label><select id="dDest">${state.dropLL?`<option value="drop" ${dest==="drop"?"selected":""}>Point dropped on the map (${state.dropLL.map(x=>x.toFixed(5)).join(", ")})</option>`:""}${opts.map(([k,p])=>`<option value="${esc(k)}" ${k===dest?"selected":""}>${esc(p.name)}</option>`).join("")}</select></div>
     <button class="btn ghost" type="button" data-dropdir="1">Drop a point on the map instead</button>
     <div class="field"><label class="label" for="dNote">Note</label><input id="dNote" placeholder="e.g. Use the east path, bring 2 radios" value="${esc(d.note||"")}"></div>
     <div class="btns" style="justify-content:flex-end"><button class="btn ghost" type="button" data-close="1">Cancel</button><button class="btn" type="button" data-senddir="1">Send directions</button></div>`);
 }
+function dirDest(){ const dv = $("#dDest").value; if(!dv){ toast("Drop a point on the map first"); return null; } return dv==="drop" ? {label:"Dropped point", ll:state.dropLL} : {label:POSTS[dv].name, ll:POSTS[dv].ll}; }
 function sendDir(){
   if(isLive()) return liveSendDir();
-  const to = parseTo($("#pTo").value), dv = $("#dDest").value;
-  const dest = dv==="drop" ? {label:"Dropped point", ll:state.dropLL} : {label:POSTS[dv].name, ll:POSTS[dv].ll};
+  const to = parseTo($("#pTo").value), dest = dirDest(); if(!dest) return;
   const p = {id:Date.now(), type:"dir", dir:"out", msg:"Go to " + dest.label, dest, note:($("#dNote").value||"").trim(), toLabel:to.label, rec:to.rec, t:now(), status:Object.fromEntries(to.rec.map(n=>[n,"Sent"]))};
   state.pings.unshift(p); savePings(); state.dirDraft = null; state.dropLL = null; closeSheet(); toast("Directions sent to " + to.label); if(state.tab==="alerts") render(); simulateAcks(p);
 }
 let destMarker = null;
 function haversine(a, b){ const R = 6371000, r = x => x*Math.PI/180, dLa = r(b[0]-a[0]), dLo = r(b[1]-a[1]); const h = Math.sin(dLa/2)**2 + Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+// Walking time: straight-line distance at 1.2 m/s (spec), never less than a minute
+const walkMin = m => Math.max(1, Math.round(m / 1.2 / 60));
+const distTxt = m => m < 1000 ? `About ${Math.round(m)} m away` : `About ${(m/1000).toFixed(1)} km away`;
 function openDir(id){
   const p = (id && typeof id==="object") ? id : state.pings.find(x=>x.id==id); if(!p) return;
   closeSheet(); $("#pingBan").hidden = true;
@@ -581,10 +608,10 @@ function openDir(id){
     if(destMarker) smap.removeLayer(destMarker);
     const walk = `https://www.google.com/maps/dir/?api=1&destination=${p.dest.ll[0]},${p.dest.ll[1]}&travelmode=walking`;
     const html = `<b>${esc(p.dest.label)}</b>${p.note?`<br>${esc(p.note)}`:""}<br><span id="dDist">Distance shows when location is allowed.</span><br><a href="${walk}" target="_blank" rel="noopener">Walk there</a>`;
-    destMarker = L.marker(p.dest.ll, {icon:L.divIcon({className:"", html:'<div class="pm dest">\u2605</div>', iconSize:null}), zIndexOffset:1000}).bindPopup(html).addTo(smap);
+    destMarker = L.marker(p.dest.ll, {icon:L.divIcon({className:"", html:'<div class="pm dest">★</div>', iconSize:null}), zIndexOffset:1000}).bindPopup(html).addTo(smap);
     smap.flyTo(p.dest.ll, 18, {duration:.7}); setTimeout(()=>destMarker && destMarker.openPopup(), 800);
     document.getElementById("smap").scrollIntoView({behavior:"smooth", block:"center"});
-    try{ navigator.geolocation && navigator.geolocation.getCurrentPosition(pos=>{ const m = haversine([pos.coords.latitude,pos.coords.longitude], p.dest.ll); const el = document.getElementById("dDist"); if(el) el.textContent = m<1000 ? `About ${Math.round(m)} m away (${Math.max(1,Math.round(m/80))} min walk)` : `About ${(m/1000).toFixed(1)} km away`; }, ()=>{}, {timeout:5000}); }catch(e){}
+    myPos().then(pos=>{ if(!pos) return; const m = haversine(pos, p.dest.ll); const el = document.getElementById("dDist"); if(el) el.textContent = distTxt(m) + (m < 3000 ? ` (${walkMin(m)} min walk)` : ""); });
   }, 120);
 }
 let simN = 0;
@@ -595,14 +622,15 @@ function simulateIncoming(){
                   : {id:Date.now(), type:"ping", dir:"in", from:T().lead, msg:"Need you at " + post.name + " now", t:now()};
   state.pings.unshift(p); savePings();
   const b = $("#pingBan");
-  b.innerHTML = `<div class="k">${isDir ? "Directions" : "Ping"} from ${esc(p.from)} \u00b7 ${p.t}</div><div class="m">${esc(p.msg)}</div>${p.note?`<div>${esc(p.note)}</div>`:""}<div class="btns">${isDir?`<button class="btn" type="button" data-opendir="${p.id}">Open map</button>`:""}<button class="btn" type="button" data-reply="${p.id}|On my way">On my way</button><button class="btn" type="button" data-reply="${p.id}|Can't">Can't</button><button class="btn" type="button" data-reply="${p.id}|Done">Done</button></div>`;
-  b.hidden = false; try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
+  b.innerHTML = `<div class="k">${isDir ? "Directions" : "Ping"} from ${esc(p.from)} · ${p.t} (demo)</div><div class="m">${esc(p.msg)}</div>${p.note?`<div>${esc(p.note)}</div>`:""}<div class="btns">${isDir?`<button class="btn" type="button" data-opendir="${p.id}">Open map</button>`:""}<button class="btn" type="button" data-reply="${p.id}|On my way">On my way</button><button class="btn" type="button" data-reply="${p.id}|Can't">Can't</button><button class="btn" type="button" data-reply="${p.id}|Done">Done</button></div>`;
+  b.hidden = false; buzz([200,100,200]);
   if(state.tab==="alerts") render();
 }
+const buzz = pat => { try{ navigator.vibrate && navigator.vibrate(pat); }catch(e){} };
 
-// ---------- Staff sign-in gate (DEMO). On a public static site this is not security: real auth needs a backend login or an access proxy.
+// ---------- Staff sign-in. The database decides who gets in (staff.join: invite list, then the domain check).
 function domainOk(email){ const d = (email.split("@")[1]||"").toLowerCase(); return STAFF_DOMAINS.some(x=>d===x || d.endsWith("."+x)); }
-function showGate(){ $("#appRoot").hidden = true; $("#gate").hidden = false; $("#gBack").hidden = STAFF_LOCK; $("#gErr").textContent = ""; $("#gPass").value = ""; setTimeout(()=>$("#gEmail").focus(), 50); }
+function showGate(msg){ $("#appRoot").hidden = true; $("#gate").hidden = false; $("#gErr").textContent = msg || ""; $("#gPass").value = ""; $("#main").innerHTML = ""; setTimeout(()=>$("#gEmail").focus(), 50); }
 function enterApp(){ $("#gate").hidden = true; $("#appRoot").hidden = false; render(); }
 function signIn(ev){ ev.preventDefault(); doAuth(false); }
 let creating = false;
@@ -615,106 +643,286 @@ async function doAuth(create){
   if(!window.SB){ err.textContent = "Can't reach the sign-in service. Check your connection."; return; }
   await SB.ready;
   if(!SB.ok){ err.textContent = "Can't reach the sign-in service. Check your connection."; return; }
-  err.textContent = create ? "Creating your account\u2026" : "Signing in\u2026";
+  err.textContent = create ? "Creating your account…" : "Signing in…";
   try{
     if(create) await SB.signUp(email, pw); else await SB.signIn(email, pw);
     try{ await goLive(($("#gName").value||"").trim()); }
     catch(e){ try{ await SB.signOut(); }catch(_){} LIVE.me = null; throw e; }
-    $("#gPass").value = ""; enterApp(); toast("Signed in as " + LIVE.me.name + " (" + LIVE.me.role + ")");
+    $("#gPass").value = ""; enterApp(); toast("Signed in as " + (LIVE.me.name||LIVE.me.email) + " (" + LIVE.me.role + ")");
   }catch(e){ err.textContent = e.message + (!create && /wrong/i.test(e.message) ? " First time here? Tap Create account." : ""); }
 }
-async function signOut(){
+async function signOut(force){
   closeSheet();
-  if(window.SB && SB.user){
-    try{ await SB.signOut(); }catch(e){}
-    stopLive(); LIVE.me = null; LIVE.uid = null; LIVE.sellable = null; LIVE.found = null; state.lchan = null; state.extraChans = [];
-    state.session = STAFF_LOCK ? null : {email:"staff@audrainconcours.com", name:"Staff", at:Date.now()}; store.set("st.session", state.session);
-    if(STAFF_LOCK){ if(smap){ smap.remove(); smap = null; } showGate(); } else { toast("Signed out. Demo mode."); render(); }
-    return;
-  }
-  if(!STAFF_LOCK){ toast("You're in demo mode"); return; }
-  state.session = null; store.set("st.session", null); if(smap){ smap.remove(); smap = null; } showGate();
+  if(DEMO){ location.href = "./"; return; }
+  const q = store.get("st.scanq", []).length + store.get("st.ciq", []).length + store.get("st.incq", []).length;
+  if(q && !force){ openSheet("Sign out?", `<div class="sub">${q} saved item${q===1?"":"s"} (scans, check-ins or reports) ${q===1?"has":"have"} not uploaded yet. Scans stay on this device and upload when someone signs in here again; check-ins and reports are dropped.</div><div class="btns" style="justify-content:flex-end"><button class="btn ghost" type="button" data-close="1">Stay signed in</button><button class="btn danger" type="button" data-signout="force">Sign out</button></div>`); return; }
+  try{ if(window.SB && SB.ok) await SB.signOut(); }catch(e){}
+  store.del(window.SB_CONFIG.storageKey);   // a sign-out with no signal must still drop the session on this phone
+  stopLive(); clearLiveCache(); resetLive(); state.lchan = null; state.extraChans = [];
+  if(smap){ smap.remove(); smap = null; } showGate();
 }
+function toGate(msg){ stopLive(); clearLiveCache(); resetLive(); if(smap){ smap.remove(); smap = null; } showGate(msg); }
 
 function showPost(k){
-  const p = POSTS[k]; const teams = Object.entries(TEAMS).filter(([tk,t])=>t.base===k || (SHIFTS[tk]||[]).some(s=>s[3]===k));
-  const mine = myShifts().filter(s=>s[3]===k);
+  const p = POSTS[k]; if(!p) return;
+  const teams = Object.entries(TEAMS).filter(([tk,t])=>t.base===k || p.team===tk || (DEMO && (D.SHIFTS[tk]||[]).some(s=>s[3]===k)));
+  const mine = myShifts().filter(s=>s.post===k);
   const html = `<div class="sub">${esc(p.where)}</div>
     <div class="label">Teams at this post</div>
     <div class="btns">${teams.map(([tk,t])=>`<span class="pill" style="background:${t.c};color:#0c1524">${esc(t.short)}</span>`).join("") || `<span class="sub">None assigned</span>`}</div>
-    ${mine.length ? `<div class="label">You are here</div><div class="list">${mine.map(s=>`<div class="item" style="grid-template-columns:auto minmax(0,1fr)"><div class="t">${fmt(s[1])}</div><div><div class="ti">${dname(s[0])}</div><div class="sub">${esc(s[4])}</div></div></div>`).join("")}</div>` : ""}
-    <div class="btns"><button class="btn" type="button" data-ping="post:${k}">Ping everyone here</button><button class="btn ghost" type="button" data-dirs="dest:${k}">Send directions here</button></div>
-    ${p.sample ? `<div class="sub">Sample placement inside Fort Adams.</div>` : ""}<a class="btn ghost" style="text-align:center;text-decoration:none" href="https://maps.google.com/?q=${p.ll[0]},${p.ll[1]}" target="_blank" rel="noopener">Directions</a>
+    ${mine.length ? `<div class="label">You are here</div><div class="list">${mine.map(s=>`<div class="item" style="grid-template-columns:auto minmax(0,1fr)"><div class="t">${fmtT(s.s)}</div><div><div class="ti">${dname(s.day)}</div><div class="sub">${esc(s.task)}</div></div></div>`).join("")}</div>` : ""}
+    <div class="btns"><button class="btn" type="button" data-ping="post:${esc(k)}">Ping everyone here</button><button class="btn ghost" type="button" data-dirs="dest:${esc(k)}">Send directions here</button></div>
+    ${p.sample ? `<div class="sub">Sample placement: the Fort Adams site plan replaces it.</div>` : ""}${p.notes && !p.sample ? `<div class="sub">${esc(p.notes)}</div>` : ""}${p.ll ? `<a class="btn ghost" style="text-align:center;text-decoration:none" href="https://maps.google.com/?q=${p.ll[0]},${p.ll[1]}" target="_blank" rel="noopener">Directions</a>` : ""}
     <div class="btns" style="justify-content:flex-end"><button class="btn" type="button" data-close="1">Done</button></div>`;
   openSheet(p.name, html);
 }
 
-// ---------- Live back end (Supabase project audrain-events, app "concours"), wired 2026-10-09.
-// Signed in with a work email: real chat, pings, alerts, roster, gate scanning, door sales, lanyards and the admin panel.
-// Not signed in, or no connection at start: the demo above, unchanged. The database enforces every rule; the
-// buttons shown here by role are convenience only.
-const APP = "concours";
-const LIVE = {me:null, uid:null, msgs:[], pings:[], ann:[], roster:[], unsub:[], sellable:null, found:null};
+// ---------- Live back end (Supabase project audrain-events, app "concours"). Signed in with a work email: real chat,
+// pings, alerts, roster, event plan, check-ins, incidents, gate scanning, door sales, lanyards and the admin panel.
+// Everything the phone needs at the gate is cached here, so a cold start with no signal opens LIVE from that copy
+// ("Offline - last synced ...") - never the demo. The database enforces every rule; buttons shown by role are convenience.
+const LIVE = {};
+function resetLive(){ Object.assign(LIVE, {me:null, uid:null, cached:false, at:0, msgs:[], pings:[], ann:[], roster:[], unsub:[], sellable:null, found:null,
+  plan:null, myday:null, shifts:[], checkins:[], leadCanSee:null, pins:[], ops:null, incidents:[], board:null, tixGates:null, missing:{}, acked:[]}); }
+resetLive();
 const RANK = {volunteer:0, staff:1, lead:2, admin:3};
-function isLive(){ return !!(window.SB && SB.ok && LIVE.me); }
+function isLive(){ return !DEMO && !!LIVE.me; }
 function can(min){ return isLive() && RANK[LIVE.me.role] >= RANK[min]; }
+// The network is usable for the live back end: the device is online AND this session has reached the server since it
+// opened (a cached start stays offline until staff.join answers, so nothing is sent on a session that may be stale).
+const netUp = () => navigator.onLine!==false && !LIVE.cached;
 const DEVICE = (()=>{ let d = store.get("st.device", null); if(!d){ d = "dev-" + Math.random().toString(36).slice(2,8); store.set("st.device", d); } return d; })();
 const who = uid => LIVE.roster.find(m=>m.user_id===uid);
 const whoName = uid => uid===LIVE.uid ? "You" : ((who(uid)||{}).name || "Staff");
 const whoTeam = uid => (who(uid)||{}).team;
-const hm = iso => { const d = new Date(iso); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };
 const opsThread = uid => "dm:" + uid + ":ops";
 const dmThread = (a,b) => "dm:" + [a,b].sort().join(":");
 const money2 = c => "$" + (c/100).toFixed(2);
 const isNetErr = e => navigator.onLine===false || /No connection|Failed to fetch|NetworkError|Load failed|network/i.test((e&&e.message)||"");
-if(!state.gate) state.gate = store.get("st.gate", "MAIN");
+// A new RPC or table that is not applied yet (PostgREST: function / table / schema not found): the feature says
+// "Not switched on yet" and never falls back to sample data.
+function isMissing(e){ const c = String((e && e.raw && e.raw.code) || ""); return /^(PGRST202|PGRST205|PGRST106|42883|42P01)$/.test(c) || /Could not find the (function|table)|schema must be one of/i.test((e && e.message)||""); }
+const obj = v => v && typeof v==="object" && !Array.isArray(v) ? v : null;
+state.gate = store.get("st.gate", "MAIN");
+
+// ---------- Phone copy of the live state (localStorage): restored at open when there is no signal
+const SNAP = "st.live", SNAPD = "st.live.data";
+function hasStoredSession(){ try{ const v = JSON.parse(localStorage.getItem(window.SB_CONFIG.storageKey) || "null"); return !!(v && (v.refresh_token || (v.currentSession && v.currentSession.refresh_token))); }catch(e){ return false; } }
+let snapT = null;
+function saveSnap(){ clearTimeout(snapT); snapT = setTimeout(saveSnapNow, 400); }
+function saveSnapNow(){
+  if(!isLive()) return;
+  store.set(SNAP, {me:LIVE.me, uid:LIVE.uid, at:LIVE.at});
+  store.set(SNAPD, {msgs:LIVE.msgs.slice(-200), pings:LIVE.pings.slice(0,100), ann:LIVE.ann.slice(0,60), roster:LIVE.roster, plan:LIVE.plan, myday:LIVE.myday,
+    shifts:LIVE.shifts, checkins:LIVE.checkins.slice(-60), leadCanSee:LIVE.leadCanSee, pins:LIVE.pins, ops:LIVE.ops, incidents:LIVE.incidents.slice(0,100),
+    tixGates:LIVE.tixGates, missing:LIVE.missing, acked:LIVE.acked.slice(-300)});
+}
+function restoreSnap(s){
+  const d = store.get(SNAPD, {}) || {};
+  Object.assign(LIVE, {me:s.me, uid:s.uid, at:s.at||0, msgs:d.msgs||[], pings:d.pings||[], ann:d.ann||[], roster:d.roster||[], plan:d.plan||null, myday:d.myday||null,
+    shifts:d.shifts||[], checkins:d.checkins||[], leadCanSee:d.leadCanSee, pins:d.pins||[], ops:d.ops||null, incidents:d.incidents||[], tixGates:d.tixGates||null, missing:d.missing||{}, acked:d.acked||[]});
+  state.team = s.me.team || null;
+  applyPlan(LIVE.plan); applyOps(LIVE.ops);
+  LIVE.shifts.forEach(x=>{ if(x.post && !POSTS[x.post] && x._post) POSTS[x.post] = x._post; });
+  LIVE.checkins = LIVE.checkins.concat(store.get("st.ciq", []).map(q=>q.local));
+}
+function clearLiveCache(){
+  [SNAP, SNAPD, "st.ciq", "st.incq", "st.ackq", "st.reminded"].forEach(k=>store.del(k));
+  try{ Object.keys(localStorage).filter(k=>k.startsWith("st.bundle.")).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+}
 
 async function goLive(name){
   const me = await SB.rpc("staff", "join", {p_app:APP, p_name:name||null});
-  LIVE.me = me; LIVE.uid = SB.user.id;
-  if(me.team && TEAMS[me.team]){ state.team = me.team; store.set("st.team", me.team); }
-  state.session = {email:me.email, name:me.name, at:Date.now()}; store.set("st.session", state.session);
-  await loadLive(); startLive(); flushScans(); refreshBundle();
+  const uid = SB.user.id, prev = store.get(SNAP, null);
+  if(prev && prev.uid && prev.uid!==uid){ clearLiveCache(); resetLive(); }   // another person on this phone: drop the last one's copy
+  LIVE.me = me; LIVE.uid = uid; LIVE.cached = false;
+  state.team = me.team || null;
+  await loadLive();
+  LIVE.at = Date.now(); saveSnapNow();
+  startLive(); flushScans(); refreshBundle(); flushQueues(); reminderTick();
   $("#chatDot").hidden = true;
   return me;
 }
+// Each part loads on its own: a part not switched on yet (or failing) keeps its last copy and never blocks the rest.
+async function part(key, p){
+  try{ const v = await p; LIVE.missing[key] = false; return {ok:true, v}; }
+  catch(e){ if(isMissing(e)) LIVE.missing[key] = true; else console.warn("[staff] " + key + ":", e.message); return {ok:false, e}; }
+}
 async function loadLive(){
-  const [roster, msgs, pings, ann] = await Promise.all([
-    SB.select("staff","members", q=>q.eq("app",APP).order("name")),
-    SB.select("staff","messages", q=>q.eq("app",APP).order("created_at",{ascending:false}).limit(300)),
-    SB.select("staff","pings", q=>q.eq("app",APP).order("created_at",{ascending:false}).limit(100)),
-    SB.select("staff","announcements", q=>q.eq("app",APP).order("created_at",{ascending:false}).limit(50))]);
-  LIVE.roster = roster || []; LIVE.msgs = (msgs || []).reverse(); LIVE.pings = pings || []; LIVE.ann = ann || [];
+  const [roster, msgs, pings, ann, plan, myday, shifts, ops, inc, pins] = await Promise.all([
+    part("roster", SB.select("staff","members", q=>q.eq("app",APP).order("name"))),
+    part("msgs", SB.select("staff","messages", q=>q.eq("app",APP).order("created_at",{ascending:false}).limit(300))),
+    part("pings", SB.select("staff","pings", q=>q.eq("app",APP).order("created_at",{ascending:false}).limit(100))),
+    part("alerts", loadAlerts(0)),
+    part("plan", SB.rpc("staff","event_plan",{p_app:APP})),
+    part("myday", SB.rpc("staff","my_day",{p_app:APP})),
+    part("shifts", SB.select("staff","shifts", q=>q.eq("app",APP).order("starts_at").limit(500))),
+    part("ops", SB.rpc("ops","live",{p_app:APP})),
+    part("incidents", SB.rpc("staff","incidents_feed",{p_app:APP})),
+    part("pins", SB.select("staff","pins", q=>q.eq("app",APP).order("created_at")))]);
+  if(roster.ok) LIVE.roster = roster.v || [];
+  if(msgs.ok) LIVE.msgs = (msgs.v || []).reverse();
+  if(pings.ok) LIVE.pings = pings.v || [];
+  if(ann.ok) LIVE.ann = ann.v;
+  if(plan.ok){ LIVE.plan = obj(plan.v) && Array.isArray(plan.v.teams) ? plan.v : null; if(!LIVE.plan) LIVE.missing.plan = true; }
+  if(!LIVE.plan || !(LIVE.plan.gates||[]).length){   // gate list straight from tix.gates (staff can read it) until event_plan is applied
+    const g = await part("gates", SB.select("tix","gates", q=>q.eq("app",APP).eq("active",true).order("code")));
+    if(g.ok && Array.isArray(g.v) && g.v.length) LIVE.tixGates = g.v.map(x=>({code:x.code, name:x.name, area:x.area, zone:x.zone, kind:x.kind, lat:x.lat, lng:x.lng, pin:can("lead") ? x.pin : null}));
+  }
+  applyPlan(LIVE.plan);
+  if(myday.ok){ LIVE.myday = obj(myday.v); if(!LIVE.myday) LIVE.missing.myday = true; }
+  if(ops.ok){ LIVE.ops = obj(ops.v); if(!LIVE.ops) LIVE.missing.ops = true; }
+  applyOps(LIVE.ops);
+  if(inc.ok){ if(Array.isArray(inc.v)) LIVE.incidents = inc.v; }
+  if(pins.ok) LIVE.pins = (pins.v||[]).filter(p=>!p.expires_at || Date.parse(p.expires_at) > Date.now());
+  // shifts: my_day (today, plus now / next from all my shifts) merged with the shift rows I can read (my other days)
+  const md = LIVE.myday || {}, rows = [];
+  (md.shifts||[]).concat([md.now_shift, md.next_shift]).forEach(x=>{ if(obj(x)) rows.push(x); });
+  if(shifts.ok && Array.isArray(shifts.v)) shifts.v.forEach(x=>{ if(x.user_id===LIVE.uid || (!x.user_id && !x.email && x.team && x.team===LIVE.me.team)) rows.push(x); });
+  const by = {}; rows.forEach(x=>{ const s = liveShift(x); if(s && isFinite(s.s)) by[s.id] = Object.assign(by[s.id]||{}, s, {_post:POSTS[s.post]||null}); });
+  LIVE.shifts = Object.values(by).sort((a,b)=>a.s-b.s);
+  if(Array.isArray(md.checkins)) LIVE.checkins = md.checkins.concat(store.get("st.ciq", []).map(q=>q.local));
+  if(md.lead_can_see!=null) LIVE.leadCanSee = !!md.lead_can_see;
+}
+// Alerts: staff.my_alerts (targeted, with my ack and the sender's counts); before 11 is applied, the 01 table read.
+async function loadAlerts(since){
+  try{ const r = await SB.rpc("staff","my_alerts",{p_app:APP, p_since_id:since||0, p_limit:100}); if(Array.isArray(r)){ LIVE.missing.myalerts = false; return r; } }
+  catch(e){ if(!isMissing(e)) throw e; }
+  LIVE.missing.myalerts = true;
+  return SB.select("staff","announcements", q=>{ q = q.eq("app",APP); if(since) q = q.gt("id", since); return q.order("created_at",{ascending:false}).limit(50); });
 }
 function upsertPing(row){ if(!row) return; const i = LIVE.pings.findIndex(p=>p.id===row.id); if(i>=0) LIVE.pings[i] = row; else LIVE.pings.unshift(row); }
+function upsertBy(list, row, front){ const i = list.findIndex(x=>x.id===row.id); if(i>=0) list[i] = Object.assign({}, list[i], row); else front ? list.unshift(row) : list.push(row); }
+let rtOpened = false, rtHooked = null;
 function startLive(){
   stopLive();
   LIVE.unsub.push(SB.live("staff", "messages", (row, ev)=>{
     if(!row || row.app!==APP || ev!=="INSERT" || LIVE.msgs.some(m=>m.id===row.id)) return;
-    LIVE.msgs.push(row);
+    LIVE.msgs.push(row); saveSnap();
     if(state.tab==="chat") render(); else if(row.sender!==LIVE.uid){ $("#chatDot").hidden = false; $("#chatDot").textContent = "new"; }
   }));
   LIVE.unsub.push(SB.live("staff", "pings", (row, ev)=>{
     if(!row || row.app!==APP) return;
-    upsertPing(row);
+    upsertPing(row); saveSnap();
     if(ev==="INSERT" && row.from_user!==LIVE.uid && pingForMe(row)) showLivePing(row);
-    if(ev==="UPDATE" && row.from_user===LIVE.uid && row.acked_by && row.acked_by!==LIVE.uid) toast(whoName(row.acked_by) + ": " + replyLabel(row));
+    const by = row.replied_by || row.acked_by;
+    if(ev==="UPDATE" && row.from_user===LIVE.uid && by && by!==LIVE.uid) toast(whoName(by) + ": " + replyLabel(row));
     if(state.tab==="alerts") render();
   }));
   LIVE.unsub.push(SB.live("staff", "announcements", (row, ev)=>{
     if(!row || row.app!==APP || ev!=="INSERT" || LIVE.ann.some(a=>a.id===row.id)) return;
-    LIVE.ann.unshift(row);
-    if(row.created_by!==LIVE.uid){ toast((row.priority==="urgent" ? "URGENT: " : "Alert: ") + (row.body||row.title)); try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){} }
+    LIVE.ann.unshift(row); saveSnap();
+    if(row.created_by!==LIVE.uid){ toast((row.priority==="urgent" ? "URGENT: " : "Alert: ") + (row.body||row.title)); buzz([200,100,200]); }
     render();
   }));
+  LIVE.unsub.push(SB.live("staff", "incidents", (row)=>{ if(!row || row.app!==APP) return; upsertBy(LIVE.incidents, row, true); saveSnap(); if(state.tab==="report") render(); }));
+  LIVE.unsub.push(SB.live("staff", "pins", (row, ev, old)=>{ if(ev==="DELETE"){ LIVE.pins = LIVE.pins.filter(p=>p.id!==(old||{}).id); } else if(row && row.app===APP) upsertBy(LIVE.pins, row); saveSnap(); drawPins(); }));
+  LIVE.unsub.push(SB.live("ops", "parking_lots", (row)=>{ if(!row || row.app!==APP || !LIVE.ops) return; upsertBy(LIVE.ops.lots = LIVE.ops.lots||[], row); applyOps(LIVE.ops); saveSnap(); paintLots(); }));
+  // Realtime dropped and came back (a dead spot, a locked phone): fetch what arrived meanwhile
+  const rt = SB.client && SB.client.realtime;
+  if(rt && rt.stateChangeCallbacks && rtHooked!==rt){ rtHooked = rt; rt.stateChangeCallbacks.open.push(()=>{ if(rtOpened) backfill(); rtOpened = true; }); }
 }
-function stopLive(){ LIVE.unsub.forEach(f=>{ try{ f(); }catch(e){} }); LIVE.unsub = []; }
+function stopLive(){ (LIVE.unsub||[]).forEach(f=>{ try{ f(); }catch(e){} }); LIVE.unsub = []; }
 function myPos(){ return new Promise(res=>{ try{ if(!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p=>res([+p.coords.latitude.toFixed(6), +p.coords.longitude.toFixed(6)]), ()=>res(null), {timeout:3000, maximumAge:60000}); }catch(e){ res(null); } }); }
 
+// ---------- Backfill: after a reconnect (online event, realtime back, app back in front) fetch chat, alerts since the
+// last id this phone has, and the latest pings (their replies change), so nothing sent during a dead spot is missed.
+let backfilling = false, lastBackfill = 0;
+async function backfill(){
+  if(!isLive() || !netUp() || backfilling) return;
+  backfilling = true; lastBackfill = Date.now();
+  const maxId = l => l.reduce((a,x)=>Math.max(a, Number(x.id)||0), 0);
+  const m0 = maxId(LIVE.msgs), a0 = maxId(LIVE.ann);
+  try{
+    const [msgs, pings, ann] = await Promise.all([
+      part("msgs", SB.select("staff","messages", q=>q.eq("app",APP).gt("id", m0).order("id",{ascending:true}).limit(500))),
+      part("pings", SB.select("staff","pings", q=>q.eq("app",APP).order("created_at",{ascending:false}).limit(100))),
+      part("alerts", loadAlerts(a0))]);
+    let newMsgs = 0, newAnn = 0;
+    if(msgs.ok) (msgs.v||[]).forEach(r=>{ if(!LIVE.msgs.some(m=>m.id===r.id)){ LIVE.msgs.push(r); if(r.sender!==LIVE.uid) newMsgs++; } });
+    if(pings.ok){ const before = new Set(LIVE.pings.map(p=>p.id)); (pings.v||[]).slice().reverse().forEach(upsertPing); const fresh = (pings.v||[]).filter(p=>!before.has(p.id) && p.from_user!==LIVE.uid && pingForMe(p)); if(fresh.length) showLivePing(fresh[0]); }
+    if(ann.ok) (ann.v||[]).forEach(r=>{ if(!LIVE.ann.some(a=>a.id===r.id)){ LIVE.ann.push(r); if(r.created_by!==LIVE.uid) newAnn++; } });
+    LIVE.ann.sort((a,b)=>(Number(b.id)||0)-(Number(a.id)||0));
+    if(newMsgs && state.tab!=="chat"){ $("#chatDot").hidden = false; $("#chatDot").textContent = "new"; }
+    if(newAnn){ toast(newAnn + " new alert" + (newAnn===1?"":"s") + " while you were offline"); buzz([200,100,200]); }
+    LIVE.at = Date.now(); saveSnap();
+    if(["chat","alerts"].includes(state.tab)) render(); else offBar();
+  } finally { backfilling = false; }
+}
+// A cached start (no signal at open) becomes a normal live session the first time the server answers.
+let reconnecting = false;
+async function reconnect(){
+  if(reconnecting || !LIVE.cached || navigator.onLine===false || !window.SB) return;
+  reconnecting = true;
+  try{
+    await SB.ready; if(!SB.ok) return;
+    if(!SB.user){ const r = await SB.client.auth.getSession(); SB.user = r && r.data && r.data.session ? r.data.session.user : null; }
+    if(!SB.user){ if(!hasStoredSession()) toGate("Your sign-in has expired. Sign in again."); return; }
+    await goLive(); render(); toast("Back online. Synced.");
+  }catch(e){ if(!isNetErr(e)){ console.warn("[staff] reconnect:", e.message); toGate(e.message); } }
+  finally{ reconnecting = false; }
+}
+function onOnline(){
+  offBar();
+  if(LIVE.cached){ reconnect(); return; }
+  flushScans(); refreshBundle(); flushQueues(); backfill();
+}
+addEventListener("online", onOnline);
+addEventListener("offline", ()=>{ offBar(); });
+setInterval(()=>{ if(LIVE.cached) reconnect(); }, 30000);
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState!=="visible") return; if(SCAN) wakeOn(); if(LIVE.cached) reconnect(); else if(Date.now() - lastBackfill > 20000) backfill(); });
+
+// ---------- Check-in at post (staff.check_in). Offline: saved and sent when the signal is back, with the real check-in time (p_at).
+async function doCheckin(shiftId, kind){
+  if(DEMO){ state.checkin[shiftId] = new Date(nowMs()).toLocaleTimeString("en-US",{timeZone:TZ, hour:"numeric",minute:"2-digit"}); store.set("st.checkin",state.checkin); toast("Checked in (demo)."); render(); return; }
+  const pos = await myPos(), at = new Date().toISOString();
+  const args = {p_app:APP, p_shift_id:shiftId, p_kind:kind, p_lat:pos ? pos[0] : null, p_lng:pos ? pos[1] : null};
+  const said = {in:"Checked in", out:"Checked out", break:"On break"}[kind];
+  const queue = () => { const local = {shift_id:shiftId, kind, at, pending:true}; const q = store.get("st.ciq", []); q.push({args:Object.assign({}, args, {p_at:at}), local}); store.set("st.ciq", q); LIVE.checkins.push(local); saveSnap(); toast(said + ". Saved on this phone: it sends when the signal is back."); render(); };
+  if(!netUp()) return queue();
+  try{ const r = await SB.rpc("staff","check_in",args); LIVE.checkins.push(Object.assign({shift_id:shiftId, kind, at}, r)); if(r && r.lead_can_see!=null) LIVE.leadCanSee = !!r.lead_can_see; saveSnap();
+    toast(said + (kind==="in" && r && r.lead_can_see ? ". Your lead can see this." : ".")); render(); }
+  catch(e){ if(isMissing(e)) toast("Check-in: " + OFF + "."); else if(isNetErr(e)) queue(); else toast(e.message); }
+}
+// Offline queues for check-ins, incident reports and alert acks: sent in order once the session reaches the server
+let flushingQ = false;
+async function flushQueues(){
+  if(flushingQ || !isLive() || !netUp()) return; flushingQ = true;
+  try{
+    const sameCk = (c, l) => c.pending && c.at===l.at && c.shift_id===l.shift_id && c.kind===l.kind;
+    // a phone clock ahead of the server: a queued check-in is sent again stamped with the server's time
+    const ckSend = a => SB.rpc("staff","check_in",a).catch(e=>{ if(a.p_at && /in the future/i.test((e&&e.message)||"")){ const b = Object.assign({}, a); delete b.p_at; return SB.rpc("staff","check_in",b); } throw e; });
+    for(const [key, send] of [["st.ciq", q=>ckSend(q.args).then(r=>{ LIVE.checkins = LIVE.checkins.filter(c=>!sameCk(c, q.local)).concat([Object.assign({}, q.local, {pending:false}, r||{})]); if(r && r.lead_can_see!=null) LIVE.leadCanSee = !!r.lead_can_see; })],
+                              ["st.incq", q=>SB.rpc("staff","report_incident",q.args).then(r=>{ LIVE.incidents = LIVE.incidents.filter(x=>x.id!==q.local.id); if(r) upsertBy(LIVE.incidents, r, true); })],
+                              ["st.ackq", q=>SB.rpc("staff","ack_alert",{p_alert_id:q.id})]]){
+      const q = store.get(key, []), left = []; let sent = 0;
+      for(const item of q){ try{ await send(item); sent++; }catch(e){ if(isNetErr(e)) left.push(item); else console.warn("[staff] " + key + ":", e.message); } }
+      store.set(key, left);
+      if(sent && key==="st.incq") toast(sent + " saved report" + (sent===1?"":"s") + " sent");
+    }
+    saveSnap(); if(["shift","report","alerts"].includes(state.tab)) render();
+  } finally { flushingQ = false; }
+}
+
+// ---------- Shift reminders: 15 minutes before a shift starts, an in-app alert with the walking time to the post
+// (straight-line distance at 1.2 m/s) and a buzz. A locked phone needs push from the native app (open item).
+async function reminderTick(){
+  if(!isLive()) return;
+  const n = Date.now(), done = store.get("st.reminded", []);
+  const s = myShifts().find(x=>x.s - n > 0 && x.s - n <= 15*60000 && !done.includes(String(x.id)));
+  if(!s) return;
+  done.push(String(s.id)); store.set("st.reminded", done.slice(-200));
+  const p = POSTS[s.post]; let walk = "";
+  if(p && p.ll){ const pos = await myPos(); if(pos){ const m = haversine(pos, p.ll); walk = distTxt(m) + ", about " + walkMin(m) + " min walk."; } else walk = "Allow location to see your walking time."; }
+  const b = $("#pingBan");
+  b.innerHTML = `<div class="k">Shift reminder · starts in ${untilTxt(s.s - Date.now())}</div><div class="m">${esc(postName(s.post))} at ${fmtT(s.s)}</div>${s.task ? `<div>${esc(s.task)}</div>` : ""}<div id="remWalk">${esc(walk)}</div><div class="btns">${p && p.ll ? `<button class="btn" type="button" data-showpost="${esc(s.post)}" data-banclose="1">Show on map</button>` : ""}<button class="btn" type="button" data-banclose="1">OK</button></div>`;
+  b.dataset.kind = "reminder"; b.hidden = false; buzz([300,120,300,120,300]);
+}
+setInterval(reminderTick, 30000);
 // ---------- Live chat: All staff (leads post), my team, Ops Desk (a private line to dispatch), Leads, direct messages
 function liveChannels(){
   const c = [["all","All staff"]], tm = LIVE.me.team;
-  if(tm) c.push([tm, (TEAMS[tm]||{}).short || tm]);
+  if(tm) c.push([tm, teamInfo(tm).short]);
   c.push([can("lead") ? "opsdesk" : opsThread(LIVE.uid), "Ops Desk"]);
   if(can("lead")) c.push(["leads","Leads"]);
   const dms = [...new Set(LIVE.msgs.map(m=>m.channel).filter(ch=>ch.startsWith("dm:") && !ch.endsWith(":ops") && ch.includes(LIVE.uid)))];
@@ -733,15 +941,15 @@ function liveChat(){
   const ch = state.lchan, list = LIVE.msgs.filter(m => ch==="opsdesk" ? /:ops$/.test(m.channel) : m.channel===ch);
   const canPost = ch==="opsdesk" ? false : ch==="all" ? can("lead") : true;
   const title = (chans.find(c=>c[0]===ch)||[0,"Chat"])[1];
-  const sub = ch==="all" ? "Leads post, everyone reads" : ch==="opsdesk" ? "Every Ops Desk line. Tap a message to reply to that person." : ch.endsWith(":ops") ? (can("lead") ? "Private line between this person and Ops" : "Your private line to dispatch") : ch==="leads" ? "Team leads and Ops" : ch.startsWith("dm:") ? "Direct message" : ((TEAMS[ch]||{}).radio || "Team channel");
+  const sub = ch==="all" ? "Leads post, everyone reads" : ch==="opsdesk" ? "Every Ops Desk line. Tap a message to reply to that person." : ch.endsWith(":ops") ? (can("lead") ? "Private line between this person and Ops" : "Your private line to dispatch") : ch==="leads" ? "Team leads and Ops" : ch.startsWith("dm:") ? "Direct message: only the two of you" : (teamInfo(ch).radio ? "Radio " + teamInfo(ch).radio : "Team channel");
   return `<div class="view">
     <div class="chan" role="group" aria-label="Channels">${chans.map(([k,n])=>`<button type="button" data-lchan="${esc(k)}" aria-pressed="${k===ch}">${TEAMS[k]?`<span class="sw" style="background:${TEAMS[k].c}"></span>`:""}${esc(n)}</button>`).join("")}</div>
-    <div><h2>${esc(title)}</h2><div class="sub">${esc(sub)} · live</div></div>
-    ${LIVE.me.team ? "" : `<div class="notice">You're not on a team yet. An admin sets your team in Gate &gt; Admin &gt; Staff roster.</div>`}
+    <div><h2>${esc(title)}</h2><div class="sub">${esc(sub)} · ${netUp() ? "live" : "offline copy"}</div></div>
+    ${LIVE.me.team ? "" : `<div class="notice">You're not on a team yet. The Ops desk sets your team.</div>`}
     <div class="msgs" id="msgs">${list.length ? list.map(m=>{ const mine = m.sender===LIVE.uid, c = (TEAMS[whoTeam(m.sender)]||{}).c || "#888";
       const by = `<div class="by">${mine?"":`<span class="sw" style="background:${c}"></span>`}${esc(whoName(m.sender))} · ${hm(m.created_at)}</div>`;
       const bub = ch==="opsdesk" && !mine ? `<button type="button" class="bub" style="text-align:left;font:inherit;color:inherit" data-lthread="${esc(m.channel)}">${msgBody(m.body)}</button>` : `<div class="bub">${msgBody(m.body)}</div>`;
-      return `<div class="msg${mine?" me":""}${/^\u{1F4CD}/u.test(m.body)?" loc":""}">${by}${bub}</div>`; }).join("") : `<div class="sub">No messages yet.</div>`}</div>
+      return `<div class="msg${mine?" me":""}${/^\u{1F4CD}/u.test(m.body)?" loc":""}" data-mid="${esc(m.id)}">${by}${bub}</div>`; }).join("") : `<div class="sub">No messages yet.</div>`}</div>
     ${canPost ? `<form class="compose" id="composeForm"><button type="button" class="btn ghost" data-shareloc="1" aria-label="Share my location" style="padding:8px 10px">Pin</button><button type="button" class="btn ghost" data-ping="${LIVE.me.team ? "team:"+LIVE.me.team : "all:all"}" style="padding:8px 10px">Ping</button><input id="msgIn" placeholder="Message ${esc(title)}" autocomplete="off" maxlength="4000"><button class="btn" type="submit">Send</button></form>`
       : `<div class="notice">${ch==="opsdesk" ? "Tap a message to open that person's line and reply." : "Only leads post here."}</div>`}
   </div>`;
@@ -749,111 +957,312 @@ function liveChat(){
 async function liveSend(txt){
   const ch = state.lchan;
   if(!ch || ch==="opsdesk"){ toast("Tap a message to reply to that person"); return; }
-  try{ const row = await SB.insert("staff", "messages", {app:APP, channel:ch, body:txt}); if(row && !LIVE.msgs.some(m=>m.id===row.id)) LIVE.msgs.push(row); if(state.tab==="chat") render(); const n = $("#msgIn"); if(n) n.focus(); }
+  if(!netUp()){ toast("No signal: chat sends when you're back online. Use the radio for anything urgent."); return; }
+  try{ const row = await SB.insert("staff", "messages", {app:APP, channel:ch, body:txt}); if(row && !LIVE.msgs.some(m=>m.id===row.id)) LIVE.msgs.push(row); saveSnap(); if(state.tab==="chat") render(); const n = $("#msgIn"); if(n) n.focus(); }
   catch(e){ toast(e.message); }
 }
 
-// ---------- Live roster (Teams tab)
+// ---------- Live roster (Teams tab): teams + radio from the event plan; leads see who is checked in where
+async function loadBoard(){
+  if(!can("lead") || !netUp()) return;
+  const r = await part("board", SB.rpc("staff","checkin_board",{p_app:APP}));
+  if(r.ok && Array.isArray(r.v)){ LIVE.board = r.v; if(state.tab==="team") render(); }
+}
+function boardLine(uid){
+  const b = (LIVE.board||[]).find(x=>x.user_id===uid); if(!b || !b.kind) return "";
+  const k = {in:"In", out:"Out", break:"On break"}[b.kind] || b.kind;
+  return ` · <span class="stc ${b.kind==="in"?"go":b.kind==="out"?"":"no"}">${esc(k)}${b.post_name ? " at " + esc(b.post_name) : ""} ${esc(hm(b.at))}</span>`;
+}
 function liveTeam(){
   const vt = state.viewTeam, act = LIVE.roster.filter(m=>m.active), by = k => act.filter(m=>(m.team||"")===k);
   const people = vt ? by(vt==="_none" ? "" : vt) : [];
+  const keys = Object.keys(TEAMS).length ? Object.keys(TEAMS).sort((a,b)=>(TEAMS[a].sort||0)-(TEAMS[b].sort||0)) : [...new Set(act.map(m=>m.team).filter(Boolean))];
   return `<div class="view">
-    <div class="notice">Live roster: ${act.length} staff signed up. Admins set roles and teams in Gate &gt; Admin &gt; Staff roster.</div>
+    <div class="notice">Live roster: ${act.length} staff signed up. The Ops desk sets roles and teams.${can("lead") ? (LIVE.missing.board ? " Check-in board: " + OFF + "." : " Check-ins show beside each name.") : ""}</div>
+    ${Object.keys(TEAMS).length ? "" : `<div class="notice">Teams and radio channels: ${OFF}. Showing people by the team on their staff record.</div>`}
     <h2>Team designations</h2>
-    <div class="teams">${Object.entries(TEAMS).map(([k,t])=>`<button type="button" class="team" style="--c:${t.c}" data-viewteam="${k}" aria-pressed="${vt===k}"><span class="n">${esc(t.name)}</span><span class="sub">${by(k).length} on the roster · ${t.radio}</span><span class="sub">Base: ${esc(POSTS[t.base].name)}</span>${k===LIVE.me.team?`<span class="pill" style="background:${t.c};color:#0c1524;align-self:flex-start">Your team</span>`:""}</button>`).join("")}<button type="button" class="team" style="--c:#8c99b3" data-viewteam="_none" aria-pressed="${vt==="_none"}"><span class="n">No team yet</span><span class="sub">${by("").length} people</span></button></div>
-    ${vt ? `<section style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>${esc(vt==="_none" ? "No team yet" : TEAMS[vt].name)}</h2>${vt!=="_none" ? `<span class="btns"><button class="btn" type="button" data-ping="team:${vt}" style="padding:7px 12px">Ping team</button><button class="btn ghost" type="button" data-dirs="team:${vt}" style="padding:7px 12px">Directions</button></span>` : ""}</div>
-      <div class="list roster">${people.length ? people.map(m=>`<div class="item" style="--c:${(TEAMS[m.team]||{}).c||"#8c99b3"}"><div class="av">${esc(String(m.name||m.email).split(/[ .@]/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join(""))}</div><div><div class="ti">${esc(m.name||m.email)}${m.user_id===LIVE.uid?" (you)":""}</div><div class="sub">${esc(m.role)} · ${esc(m.email)}</div></div>${m.user_id===LIVE.uid ? "" : `<span class="btns" style="flex-wrap:nowrap"><button class="btn ghost" type="button" data-ping="user:${m.user_id}" style="padding:7px 10px">Ping</button><button class="btn ghost" type="button" data-ldm="${m.user_id}" style="padding:7px 10px">Message</button></span>`}</div>`).join("") : `<div class="item" style="grid-template-columns:1fr"><div class="sub">Nobody here yet.</div></div>`}</div></section>`
+    <div class="teams">${keys.map(k=>{ const t = teamInfo(k); return `<button type="button" class="team" style="--c:${t.c}" data-viewteam="${esc(k)}" aria-pressed="${vt===k}"><span class="n">${esc(t.name)}</span><span class="sub">${by(k).length} on the roster${t.radio ? " · " + esc(t.radio) : ""}</span>${t.base ? `<span class="sub">Base: ${esc(postName(t.base))}</span>` : ""}${t.lead ? `<span class="sub">Lead: ${esc(t.lead)}</span>` : ""}${k===LIVE.me.team?`<span class="pill" style="background:${t.c};color:#0c1524;align-self:flex-start">Your team</span>`:""}</button>`; }).join("")}<button type="button" class="team" style="--c:#8c99b3" data-viewteam="_none" aria-pressed="${vt==="_none"}"><span class="n">No team yet</span><span class="sub">${by("").length} people</span></button></div>
+    ${vt ? `<section style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>${esc(vt==="_none" ? "No team yet" : teamInfo(vt).name)}</h2>${vt!=="_none" ? `<span class="btns"><button class="btn" type="button" data-ping="team:${esc(vt)}" style="padding:7px 12px">Ping team</button><button class="btn ghost" type="button" data-dirs="team:${esc(vt)}" style="padding:7px 12px">Directions</button></span>` : ""}</div>
+      <div class="list roster">${people.length ? people.map(m=>`<div class="item" style="--c:${teamInfo(m.team).c}"><div class="av">${esc(String(m.name||m.email).split(/[ .@]/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join(""))}</div><div><div class="ti">${esc(m.name||m.email)}${m.user_id===LIVE.uid?" (you)":""}</div><div class="sub">${esc(m.role)} · ${esc(m.email)}${boardLine(m.user_id)}</div></div>${m.user_id===LIVE.uid ? "" : `<span class="btns" style="flex-wrap:nowrap"><button class="btn ghost" type="button" data-ping="user:${m.user_id}" style="padding:7px 10px">Ping</button><button class="btn ghost" type="button" data-ldm="${m.user_id}" style="padding:7px 10px">Message</button></span>`}</div>`).join("") : `<div class="item" style="grid-template-columns:1fr"><div class="sub">Nobody here yet.</div></div>`}</div></section>`
       : `<div class="notice">Tap a team to see who is on it.</div>`}
   </div>`;
 }
 
 // ---------- Live pings, directions and dispatch alerts
 function pingForMe(p){ return p.to_user===LIVE.uid || (!p.to_user && (!p.to_team || p.to_team===LIVE.me.team)); }
-function replyLabel(p){ return p.status==="ack" ? "On my way" : p.status==="closed" ? "Done" : "Can't"; }
+const REPLY = {on_my_way:"On my way", cant:"Can't", done:"Done"};
+function replyLabel(p){ return REPLY[p.reply] || (p.status==="ack" ? "On my way" : p.status==="closed" ? "Done" : "Can't"); }
 function liveToSelect(sel){
   const myT = LIVE.me.team, o = [];
-  if(myT && TEAMS[myT]) o.push(["team:"+myT, "My team ("+TEAMS[myT].name+")"]);
+  if(myT) o.push(["team:"+myT, "My team ("+teamInfo(myT).name+")"]);
   o.push(["all:all", "Everyone on staff"]);
   Object.entries(TEAMS).filter(([k])=>k!==myT).forEach(([k,t])=>o.push(["team:"+k, "Team: "+t.name]));
-  LIVE.roster.filter(m=>m.active && m.user_id!==LIVE.uid).forEach(m=>o.push(["user:"+m.user_id, m.name + (TEAMS[m.team] ? " ("+TEAMS[m.team].short+")" : "")]));
+  LIVE.roster.filter(m=>m.active && m.user_id!==LIVE.uid).forEach(m=>o.push(["user:"+m.user_id, (m.name||m.email) + (TEAMS[m.team] ? " ("+TEAMS[m.team].short+")" : "")]));
   let s = sel;
-  if(s && s.startsWith("post:")){ const k = s.slice(5), tm = Object.entries(TEAMS).find(([tk,t])=>t.base===k || (SHIFTS[tk]||[]).some(x=>x[3]===k)); s = tm ? "team:"+tm[0] : "all:all"; }
+  if(s && s.startsWith("post:")){ const p = POSTS[s.slice(5)]; s = p && p.team ? "team:"+p.team : "all:all"; }
   return `<select id="pTo">${o.map(([v,l])=>`<option value="${esc(v)}" ${v===s?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
 }
 const pingTarget = v => v.startsWith("user:") ? {to_user:v.slice(5)} : v.startsWith("team:") ? {to_team:v.slice(5)} : {};
 async function liveSendPing(){
   const v = $("#pTo").value, k = (document.querySelector('input[name="pMsg"]:checked')||{}).value || "here";
-  const msg = k==="here" ? `Need you at ${POSTS[$("#pPost").value].name} now` : k==="custom" ? ($("#pCustom").value||"").trim() : PRESETS.find(x=>x[0]===k)[1];
+  const msg = k==="here" ? `Need you at ${herePost()} now` : k==="custom" ? ($("#pCustom").value||"").trim() : PRESETS.find(x=>x[0]===k)[1];
   if(!msg){ toast("Type a message first"); return; }
+  if(!netUp()){ toast("No signal: pings need a connection. Use the radio."); return; }
   const row = Object.assign({app:APP, kind:"help", note:msg}, pingTarget(v));
   const pos = await myPos(); if(pos){ row.lat = pos[0]; row.lng = pos[1]; }
-  try{ upsertPing(await SB.insert("staff", "pings", row)); closeSheet(); toast("Ping sent"); if(state.tab==="alerts") render(); }catch(e){ toast(e.message); }
+  try{ upsertPing(await SB.insert("staff", "pings", row)); saveSnap(); closeSheet(); toast("Ping sent"); if(state.tab==="alerts") render(); }catch(e){ toast(e.message); }
 }
 async function liveSendDir(){
-  const v = $("#pTo").value, dv = $("#dDest").value, note = ($("#dNote").value||"").trim();
-  const dest = dv==="drop" ? {label:"Dropped point", ll:state.dropLL} : {label:POSTS[dv].name, ll:POSTS[dv].ll};
+  const v = $("#pTo").value, note = ($("#dNote").value||"").trim(), dest = dirDest(); if(!dest) return;
+  if(!netUp()){ toast("No signal: directions need a connection. Use the radio."); return; }
   const row = Object.assign({app:APP, kind:"direction", note:"Go to " + dest.label + (note ? "\n" + note : ""), lat:dest.ll[0], lng:dest.ll[1]}, pingTarget(v));
-  try{ upsertPing(await SB.insert("staff", "pings", row)); state.dirDraft = null; state.dropLL = null; closeSheet(); toast("Directions sent"); if(state.tab==="alerts") render(); }catch(e){ toast(e.message); }
+  try{ upsertPing(await SB.insert("staff", "pings", row)); saveSnap(); state.dirDraft = null; state.dropLL = null; closeSheet(); toast("Directions sent"); if(state.tab==="alerts") render(); }catch(e){ toast(e.message); }
 }
 function livePingRow(p){
-  const mine = p.from_user===LIVE.uid, lines = String(p.note||"").split("\n");
-  const toL = p.to_user ? whoName(p.to_user) : p.to_team ? ((TEAMS[p.to_team]||{}).name || p.to_team) : "All staff";
-  const st = p.acked_by ? `<span class="stc ${stClass(replyLabel(p))}">${esc(whoName(p.acked_by))}: ${esc(replyLabel(p))}</span>` : mine ? `<span class="stc">Sent</span>` : "";
-  const reply = !mine && !p.acked_by ? `<div class="btns" style="margin-top:6px"><button class="btn" type="button" data-lreply="${p.id}|ack" style="padding:6px 10px">On my way</button><button class="btn ghost" type="button" data-lreply="${p.id}|cant" style="padding:6px 10px">Can't</button><button class="btn ghost" type="button" data-lreply="${p.id}|closed" style="padding:6px 10px">Done</button></div>` : "";
+  const mine = p.from_user===LIVE.uid, lines = String(p.note||"").split("\n"), by = p.replied_by || p.acked_by;
+  const toL = p.to_user ? whoName(p.to_user) : p.to_team ? teamInfo(p.to_team).name : "All staff";
+  const st = by ? `<span class="stc ${stClass(replyLabel(p))}">${esc(whoName(by))}: ${esc(replyLabel(p))}${p.reply_note ? " - " + esc(p.reply_note) : ""}</span>` : mine ? `<span class="stc">Sent</span>` : "";
+  const reply = !mine && !by ? `<div class="btns" style="margin-top:6px"><button class="btn" type="button" data-lreply="${p.id}|on_my_way" style="padding:6px 10px">On my way</button><button class="btn ghost" type="button" data-lreply="${p.id}|cant" style="padding:6px 10px">Can't</button><button class="btn ghost" type="button" data-lreply="${p.id}|done" style="padding:6px 10px">Done</button></div>` : "";
   const map = p.lat==null ? "" : p.kind==="direction" ? `<button class="btn ghost" type="button" data-lopendir="${p.id}" style="padding:7px 10px">Open map</button>` : `<a class="btn ghost" href="https://maps.google.com/?q=${p.lat},${p.lng}" target="_blank" rel="noopener" style="padding:7px 10px;text-decoration:none">Where</a>`;
   return `<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="sub">${mine ? "To " + esc(toL) : "From " + esc(whoName(p.from_user))} · ${hm(p.created_at)}${p.kind==="direction" ? " · directions" : ""}</div><div class="ti">${esc(lines[0])}</div>${lines.length>1 ? `<div class="sub">${esc(lines.slice(1).join(" "))}</div>` : ""}<div>${st}</div>${reply}</div>${map}</div>`;
 }
 function showLivePing(p){
   const lines = String(p.note||"").split("\n"), b = $("#pingBan"), isDir = p.kind==="direction";
-  b.innerHTML = `<div class="k">${isDir ? "Directions" : "Ping"} from ${esc(whoName(p.from_user))} · ${hm(p.created_at)}</div><div class="m">${esc(lines[0])}</div>${lines.length>1 ? `<div>${esc(lines.slice(1).join(" "))}</div>` : ""}<div class="btns">${isDir && p.lat!=null ? `<button class="btn" type="button" data-lopendir="${p.id}">Open map</button>` : ""}<button class="btn" type="button" data-lreply="${p.id}|ack">On my way</button><button class="btn" type="button" data-lreply="${p.id}|cant">Can't</button><button class="btn" type="button" data-lreply="${p.id}|closed">Done</button></div>`;
-  b.hidden = false; try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
+  b.innerHTML = `<div class="k">${isDir ? "Directions" : "Ping"} from ${esc(whoName(p.from_user))} · ${hm(p.created_at)}</div><div class="m">${esc(lines[0])}</div>${lines.length>1 ? `<div>${esc(lines.slice(1).join(" "))}</div>` : ""}<div class="btns">${isDir && p.lat!=null ? `<button class="btn" type="button" data-lopendir="${p.id}">Open map</button>` : ""}<button class="btn" type="button" data-lreply="${p.id}|on_my_way">On my way</button><button class="btn" type="button" data-lreply="${p.id}|cant">Can't</button><button class="btn" type="button" data-lreply="${p.id}|done">Done</button></div>`;
+  b.dataset.kind = "ping"; b.hidden = false; buzz([200,100,200]);
 }
+// Replies go through staff.ping_reply (concours: only the recipient, only the reply columns). Before 11 is applied,
+// the 01 direct update.
 async function liveReply(id, v){
-  const patch = v==="ack" ? {status:"ack", acked_by:LIVE.uid} : v==="closed" ? {status:"closed", acked_by:LIVE.uid} : {status:"open", acked_by:LIVE.uid};
-  try{ const r = await SB.update("staff", "pings", {id:Number(id)}, patch); upsertPing(r && r[0]); $("#pingBan").hidden = true; toast("Replied: " + replyLabel(patch)); if(state.tab==="alerts") render(); }catch(e){ toast(e.message); }
+  if(!netUp()){ toast("No signal: reply on the radio. Replies need a connection."); return; }
+  try{
+    let r;
+    try{ r = await SB.rpc("staff", "ping_reply", {p_ping_id:Number(id), p_status:v, p_note:null}); }
+    catch(e){ if(!isMissing(e)) throw e; const patch = v==="on_my_way" ? {status:"ack", acked_by:LIVE.uid} : v==="done" ? {status:"closed", acked_by:LIVE.uid} : {status:"open", acked_by:LIVE.uid}; r = await SB.update("staff", "pings", {id:Number(id)}, patch); r = r && r[0];
+      if(!r) throw new Error("Reply not saved. Try again, or reply on the radio."); }   // a policy that matches no row changes nothing: never report it as sent
+    if(!obj(r)) throw new Error("Reply not saved. Try again, or reply on the radio.");
+    upsertPing(r); saveSnap(); $("#pingBan").hidden = true;
+    // applied false: a "Can't" on a team ping never undoes someone else's "On my way" (the row is unchanged)
+    toast(r.applied===false ? "Noted. " + whoName(r.replied_by || r.acked_by) + " is already on it." : "Replied: " + REPLY[v]); if(state.tab==="alerts") render();
+  }catch(e){ toast(e.message); }
 }
 function liveOpenDir(id){
   const p = LIVE.pings.find(x=>x.id==id); if(!p || p.lat==null) return;
   const lines = String(p.note||"").split("\n");
   openDir({dest:{label:lines[0].replace(/^Go to /,""), ll:[p.lat, p.lng]}, note:lines.slice(1).join(" ")});
 }
-const annAcked = () => new Set(store.get("st.annack", []));
+const annIsAcked = a => !!a.acked_at || LIVE.acked.includes(a.id) || store.get("st.ackq", []).some(q=>q.id===a.id);
+const ROLE_T = {volunteer:"Everyone (volunteers and up)", staff:"Staff and up", lead:"Leads and up", admin:"Admins"};
+function targetLabel(a){
+  const t = [a.target_team ? teamInfo(a.target_team).name : "", a.target_post ? "at " + postName(a.target_post) : "", a.target_role && a.target_role!=="volunteer" ? ROLE_T[a.target_role] || a.target_role : ""].filter(Boolean);
+  return t.length ? t.join(", ") : "everyone";
+}
 function liveAlerts(){
   $("#alertDot").hidden = true;
-  const acked = annAcked(), pings = LIVE.pings.filter(p=>p.from_user===LIVE.uid || pingForMe(p) || can("lead"));
+  const pings = LIVE.pings.filter(p=>p.from_user===LIVE.uid || pingForMe(p) || can("lead"));
+  const row = a => { const mine = a.created_by===LIVE.uid || a.sent_by_me, acked = annIsAcked(a), counts = a.targeted!=null && (mine || can("admin"));
+    return `<div class="alert ${a.priority==="urgent"?"urgent":"info"}${acked && !mine?" done":""}" data-alert="${esc(a.id)}"><div class="bar"></div><div style="display:flex;flex-direction:column;gap:6px"><div class="sub">${a.priority==="urgent"?`<span class="pill" style="background:var(--urgent);color:#fff">Urgent</span> `:""}${hm(a.created_at)} · ${esc(a.title)} · from ${esc(mine ? "you" : (a.created_by_name || whoName(a.created_by)))}${(a.target_team||a.target_post||a.target_role) && !/^To /.test(a.title||"") ? " · to " + esc(targetLabel(a)) : ""}</div><div class="ti">${esc(a.body||"")}</div>
+      ${counts ? `<div class="btns" style="align-items:center"><span class="stc done">${esc(a.acked||0)} of ${esc(a.targeted)} acknowledged</span><button class="btn ghost" type="button" data-ackstatus="${esc(a.id)}" style="padding:6px 10px">Who has it</button></div>` : mine ? (can("lead") && !LIVE.missing.myalerts ? `<div><button class="btn ghost" type="button" data-ackstatus="${esc(a.id)}" style="padding:6px 10px">Who has it</button></div>` : "")
+      : acked ? `<div class="sub">Acknowledged${a.acked_at ? " " + esc(hm(a.acked_at)) : ""}${store.get("st.ackq", []).some(q=>q.id===a.id) ? " (sends when back online)" : ""}</div>` : `<div><button class="btn ok" type="button" data-ack="${esc(a.id)}" style="padding:7px 12px">Acknowledge</button></div>`}</div></div>`; };
   return `<div class="view">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Pings &amp; directions</h2><span class="btns"><button class="btn" type="button" data-ping="${LIVE.me.team ? "team:"+LIVE.me.team : "all:all"}">Ping</button><button class="btn ghost" type="button" data-dirs="1">Send directions</button></span></div>
     <div class="list">${pings.length ? pings.map(livePingRow).join("") : `<div class="item" style="grid-template-columns:1fr"><div class="sub">No pings yet. Ping a person, a team or everyone; replies show here.</div></div>`}</div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Dispatch alerts</h2>${can("lead") ? `<button class="btn" type="button" data-compose="1">Send alert</button>` : ""}</div>
-    <div class="list">${LIVE.ann.length ? LIVE.ann.map(a=>`<div class="alert ${a.priority==="urgent"?"urgent":"info"}${acked.has(a.id)?" done":""}"><div class="bar"></div><div style="display:flex;flex-direction:column;gap:6px"><div class="sub">${a.priority==="urgent"?`<span class="pill" style="background:var(--urgent);color:#fff">Urgent</span> `:""}${hm(a.created_at)} · ${esc(a.title)} · from ${esc(whoName(a.created_by))}</div><div class="ti">${esc(a.body||"")}</div>${acked.has(a.id)?`<div class="sub">Acknowledged</div>`:`<div><button class="btn ok" type="button" data-ack="${a.id}" style="padding:7px 12px">Acknowledge</button></div>`}</div></div>`).join("") : `<div class="alert info"><div class="bar"></div><div class="sub">No dispatch alerts yet.</div></div>`}</div>
-    <div class="notice">Live. Pings and alerts arrive while the app is open. Push to a locked phone comes with the native app.</div>
+    <div class="list" id="alertList">${LIVE.ann.length ? LIVE.ann.map(row).join("") : `<div class="alert info"><div class="bar"></div><div class="sub">No dispatch alerts yet.</div></div>`}</div>
+    <div class="notice">Alerts reach the people they are for (a team, a post, a role or everyone) while the app is open, and Ops sees who has acknowledged. Push to a locked phone comes with the native app.</div>
   </div>`;
 }
+async function ackAlert(id){
+  id = Number(id);
+  if(!netUp()){ const q = store.get("st.ackq", []); if(!q.some(x=>x.id===id)) q.push({id}); store.set("st.ackq", q); toast("Acknowledged. It reaches Ops when the signal is back."); render(); return; }
+  try{ const r = await SB.rpc("staff","ack_alert",{p_alert_id:id}); const a = LIVE.ann.find(x=>x.id===id); if(a) a.acked_at = (r && r.at) || new Date().toISOString(); saveSnap(); toast("Acknowledged. Ops can see you've got it."); render(); }
+  catch(e){ if(isMissing(e)){ LIVE.acked.push(id); saveSnap(); toast("Acknowledged on this phone (acks to Ops: " + OFF.toLowerCase() + ")"); render(); } else if(isNetErr(e)){ store.set("st.ackq", store.get("st.ackq", []).concat([{id}])); render(); } else toast(e.message); }
+}
+async function ackStatusSheet(id){
+  try{ const s = await SB.rpc("staff","alert_status",{p_alert_id:Number(id)});
+    const li = (l, f) => (l||[]).length ? `<div class="list">${l.map(x=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="ti">${esc(x.name||"Staff")}</div><div class="sub">${esc(teamInfo(x.team).name)}</div></div><span class="sub">${f(x)}</span></div>`).join("")}</div>` : `<div class="sub">Nobody.</div>`;
+    openSheet("Who has it", `<div class="sub">${esc(s.title||"")} · to ${esc(targetLabel(s))}</div><div class="ti" id="ackCount">${esc(s.acked||0)} of ${esc(s.targeted||0)} acknowledged</div>
+      <div class="label">Not yet (${esc(s.pending_count!=null ? s.pending_count : (s.pending||[]).length)})</div>${li(s.pending, ()=>"")}
+      <div class="label">Acknowledged</div>${li(s.acked_list, x=>esc(hm(x.at)))}
+      <div class="btns" style="justify-content:flex-end"><button class="btn" type="button" data-close="1">Done</button></div>`); }
+  catch(e){ toast(isMissing(e) ? "Ack status: " + OFF : e.message); }
+}
+// Targeted alert composer (leads): team / post / role pickers, never free text. staff.send_alert; before 11 only
+// "everyone" can go, through the 01 direct insert (a targeted alert must never go out to everyone by mistake).
+function composeSheet(){
+  const live = isLive();
+  openSheet("Send alert", `<div class="field"><label class="label" for="aTeam">Team</label><select id="aTeam"><option value="">Every team</option>${Object.entries(TEAMS).map(([k,t])=>`<option value="${esc(k)}">${esc(t.name)}</option>`).join("")}</select></div>
+    <div class="field"><label class="label" for="aPost">Post</label><select id="aPost"><option value="">Any post</option>${Object.entries(POSTS).map(([k,p])=>`<option value="${esc(k)}">${esc(p.name)}</option>`).join("")}</select></div>
+    <div class="field"><label class="label" for="aRole">Role</label><select id="aRole"><option value="">Everyone</option>${["staff","lead","admin"].map(r=>`<option value="${r}">${esc(ROLE_T[r])}</option>`).join("")}</select></div>
+    <div class="sub" id="aWho">Goes to: everyone on staff</div>
+    <div class="field"><label class="label" for="aLvl">Priority</label><select id="aLvl"><option value="normal">Info</option><option value="urgent">Urgent</option></select></div>
+    <div class="field"><label class="label" for="aTxt">Message</label><textarea id="aTxt" rows="3" placeholder="Where to be, when, and what to do"></textarea></div>
+    ${live && LIVE.missing.myalerts ? `<div class="notice">Targeted alerts: ${OFF}. Only "everyone" can be sent until then.</div>` : ""}
+    <div class="btns" style="justify-content:flex-end"><button class="btn ghost" type="button" data-close="1">Cancel</button><button class="btn" type="button" data-sendalert="1">Send</button></div>`);
+  const upd = () => { const a = {target_team:$("#aTeam").value||null, target_post:$("#aPost").value||null, target_role:$("#aRole").value||null}; $("#aWho").textContent = "Goes to: " + (targetLabel(a)==="everyone" ? "everyone on staff" : targetLabel(a)); };
+  ["#aTeam","#aPost","#aRole"].forEach(s=>$(s).addEventListener("change", upd));
+}
+async function sendAlert(btn){
+  const txt = $("#aTxt").value.trim(); if(!txt){ toast("Write the alert first"); return; }
+  const t = {target_team:$("#aTeam").value||null, target_post:$("#aPost").value||null, target_role:$("#aRole").value||null}, pr = $("#aLvl").value==="urgent" ? "urgent" : "normal";
+  const title = "To " + (targetLabel(t)==="everyone" ? "all staff" : targetLabel(t));
+  if(!isLive()){ state.alerts.unshift({id:Date.now(), lvl:pr==="urgent"?"urgent":"info", t:now(), to:title.slice(3), txt, ack:false}); store.set("st.alerts",state.alerts); closeSheet(); toast("Alert sent (demo)"); render(); return; }
+  if(!netUp()){ toast("No signal: alerts need a connection. Use the radio."); return; }
+  btn.disabled = true;
+  try{
+    let row;
+    try{ row = await SB.rpc("staff","send_alert",{p_app:APP, p_title:title, p_body:txt, p_priority:pr, p_target_team:t.target_team, p_target_post:t.target_post, p_target_role:t.target_role}); }
+    catch(e){ if(!isMissing(e)) throw e;
+      if(t.target_team || t.target_post || t.target_role){ btn.disabled = false; toast("Targeted alerts are " + OFF.toLowerCase() + ". Choose everyone, or use Ping for a team."); return; }
+      row = await SB.insert("staff", "announcements", {app:APP, title, body:txt, priority:pr}); }
+    if(row && !LIVE.ann.some(a=>a.id===row.id)) LIVE.ann.unshift(Object.assign({sent_by_me:true}, row)); saveSnap(); closeSheet(); toast("Alert sent"); render();
+  }catch(e){ btn.disabled = false; toast(e.message); }
+}
 
+// ---------- Incidents and lost and found (staff.report_incident / incidents_feed / incident_detail / update_incident)
+const INC_KIND = {medical:"Medical", security:"Security", guest:"Guest issue", facilities:"Facilities", lost_found:"Lost & found", other:"Other"};
+const INC_ST = {open:["Open","#b3261e"], assigned:["Assigned","#c25e00"], closed:["Closed","#5b6576"]};
+const incList = () => isLive() ? LIVE.incidents : state.incidents;
+const incPost = i => i.post_name || (i.post_id ? postName(i.post_id) : i.post ? postName(i.post) : "");
+const foundPost = i => i.found_at_post_code ? (Object.values(POSTS).find(p=>p.code===i.found_at_post_code)||{}).name || i.found_at_post_code : i.found_at_post ? postName(i.found_at_post) : "";
+function incRow(i){
+  const st = INC_ST[i.status]||INC_ST.open, lf = i.kind==="lost_found";
+  return `<button type="button" class="item incrow" data-inc="${esc(i.id)}" style="grid-template-columns:minmax(0,1fr) auto;width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit"><div><div class="sub">${esc(INC_KIND[i.kind]||i.kind)} · ${esc(hm(i.created_at))}${i.reported_by_name ? " · " + esc(i.reported_by_name) : ""}${i._queued ? " · waiting for signal" : ""}</div><div class="ti">${esc(lf ? (i.item || i.title) : i.title)}</div><div class="sub">${lf ? (foundPost(i) ? "Found at " + esc(foundPost(i)) : "") + (i.returned_to ? " · returned to " + esc(i.returned_to) : "") : esc(incPost(i))}${i.assigned_to_name ? " · " + esc(i.assigned_to_name) : ""}</div></div><span class="pill" style="background:${st[1]};color:#fff">${lf && i.status==="closed" ? "Returned" : st[0]}</span></button>`;
+}
+views.report = function(){
+  const live = isLive(), f = state.incFilter, all = incList();
+  const pick = all.filter(i => f==="lost" ? i.kind==="lost_found" : f==="closed" ? i.status==="closed" : f==="mine" ? (live && (i.reported_by===LIVE.uid || i.assigned_to===LIVE.uid)) : (i.status!=="closed" && i.kind!=="lost_found"));
+  const tabs = [["open","Open"],["lost","Lost & found"],["mine","Mine"],["closed","Closed"]];
+  return `<div class="view">
+    ${DEMO ? `<div class="notice">Demo incidents: sample data.</div>` : ""}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Incidents</h2><span class="btns"><button class="btn" type="button" data-report="1">Report</button><button class="btn ghost" type="button" data-report="lost_found">Found item</button></span></div>
+    ${live && LIVE.missing.incidents ? `<div class="notice">Incidents and lost and found: ${OFF}. Use the radio or the Ops desk line in Chat.</div>` : ""}
+    <div class="days" role="group" aria-label="Filter">${tabs.map(([k,l])=>`<button type="button" data-incf="${k}" aria-pressed="${k===f}">${l}</button>`).join("")}</div>
+    <div class="list" id="incList">${pick.length ? pick.map(incRow).join("") : `<div class="item" style="grid-template-columns:1fr"><div class="sub">${f==="lost" ? "No found items logged." : "Nothing here."}</div></div>`}</div>
+    <div class="notice">Medical or security emergency: call it on the radio first, then log it here. Leads assign and close incidents; found items stay in the lost and found log until returned.</div>
+  </div>`;
+};
+function reportSheet(kind){
+  const lf = kind==="lost_found";
+  openSheet(lf ? "Log a found item" : "Report an incident", `${lf ? "" : `<div class="field"><label class="label" for="iKind">What happened</label><select id="iKind">${Object.entries(INC_KIND).filter(([k])=>k!=="lost_found").map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div>`}
+    ${lf ? `<div class="field"><label class="label" for="iItem">Item</label><input id="iItem" placeholder="e.g. Black leather wallet, no ID" maxlength="200"></div>` : `<div class="field"><label class="label" for="iTitle">Short title</label><input id="iTitle" placeholder="e.g. Guest fell near the VIP tent" maxlength="200"></div>`}
+    <div class="field"><label class="label" for="iDetails">Details (optional)</label><textarea id="iDetails" rows="3" placeholder="${lf ? "Where exactly, who handed it in" : "Who, what, what you've done so far"}"></textarea></div>
+    ${Object.keys(POSTS).length ? `<div class="field"><label class="label" for="iPost">${lf ? "Found at" : "Post"}</label><select id="iPost"><option value="">Not at a post</option>${Object.entries(POSTS).map(([k,p])=>`<option value="${esc(k)}" ${k===curPost()?"selected":""}>${esc(p.name)}</option>`).join("")}</select></div>` : ""}
+    <label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="iLoc" checked> Add my location</label>
+    <div class="field"><label class="label" for="iPhoto">Photo (optional)</label><input id="iPhoto" type="file" accept="image/*" capture="environment"></div>
+    <div class="btns" style="justify-content:flex-end"><button class="btn ghost" type="button" data-close="1">Cancel</button><button class="btn" type="button" data-sendinc="${lf ? "lost_found" : "1"}">${lf ? "Log item" : "Send report"}</button></div>`);
+}
+// A photo is shrunk on the phone (1280 px JPEG) and stored in the staff-incidents bucket; when storage is not set up the
+// report still goes, without the photo, and says so.
+function shrinkPhoto(file){ return new Promise(res=>{ if(!file) return res(null); const img = new Image(), u = URL.createObjectURL(file);
+  img.onload = ()=>{ const k = Math.min(1, 1280/Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b=>res(b), "image/jpeg", .8); };
+  img.onerror = ()=>{ URL.revokeObjectURL(u); res(null); }; img.src = u; }); }
+async function sendIncident(kind, btn){
+  const lf = kind==="lost_found", k = lf ? "lost_found" : $("#iKind").value;
+  const item = lf ? ($("#iItem").value||"").trim() : null, title = lf ? item : ($("#iTitle").value||"").trim(), details = ($("#iDetails").value||"").trim();
+  if(!title){ toast(lf ? "Describe the item first" : "Add a short title first"); return; }
+  const postSel = document.getElementById("iPost"), post = postSel ? postSel.value || null : null;
+  const pos = $("#iLoc").checked ? await myPos() : null, file = ($("#iPhoto").files||[])[0] || null;
+  const p = {kind:k, title, details:details||null, lat:pos ? pos[0] : null, lng:pos ? pos[1] : null, post_id:lf ? null : post, item, found_at_post:lf ? post : null, photo_path:null};
+  if(!isLive()){ state.incidents.unshift(Object.assign({id:"demo-" + Date.now(), status:"open", created_at:new Date(nowMs()).toISOString(), reported_by_name:"You", post}, p)); closeSheet(); toast("Logged (demo)"); go("report"); return; }
+  btn.disabled = true;
+  const queue = why => { const local = Object.assign({id:"local-" + Date.now(), status:"open", created_at:new Date().toISOString(), reported_by:LIVE.uid, reported_by_name:"You", _queued:true}, p);
+    store.set("st.incq", store.get("st.incq", []).concat([{args:{p_app:APP, p}, local}])); LIVE.incidents.unshift(local); saveSnap(); closeSheet();
+    toast((why || "No signal") + ": saved on this phone, it sends when the signal is back" + (file ? " (without the photo)" : "") + "."); state.incFilter = lf ? "lost" : "open"; go("report"); };
+  if(!netUp()) return queue();
+  let photoNote = "";
+  if(file){ try{ const blob = await shrinkPhoto(file); const path = LIVE.uid + "/" + newScanId() + ".jpg";   // staff-incidents policy: only under my own <user_id>/
+      const up = await SB.client.storage.from("staff-incidents").upload(path, blob, {contentType:"image/jpeg"}); if(up.error) throw up.error; p.photo_path = "staff-incidents/" + path; }
+    catch(e){ photoNote = " The photo was not saved: photo storage is " + OFF.toLowerCase() + "."; } }
+  try{ const r = await SB.rpc("staff","report_incident",{p_app:APP, p}); if(r) upsertBy(LIVE.incidents, r, true); saveSnap(); closeSheet(); toast((lf ? "Found item logged." : "Report sent. Leads can see it.") + photoNote); state.incFilter = lf ? "lost" : "open"; go("report"); }
+  catch(e){ btn.disabled = false; if(isMissing(e)) toast("Incidents: " + OFF + ". Call it on the radio."); else if(isNetErr(e)) queue(); else toast(e.message); }
+}
+async function incidentSheet(id){
+  let inc = incList().find(i=>String(i.id)===String(id)), notes = [];
+  if(!inc) return;
+  if(isLive() && netUp() && !inc._queued){ try{ const d = await SB.rpc("staff","incident_detail",{p_id:id}); if(d && d.incident){ inc = Object.assign({}, inc, d.incident); notes = d.notes||[]; upsertBy(LIVE.incidents, d.incident); } }catch(e){ if(!isMissing(e) && !isNetErr(e)) toast(e.message); } }
+  const lf = inc.kind==="lost_found", lead = DEMO || can("lead"), assignee = isLive() && inc.assigned_to===LIVE.uid, st = INC_ST[inc.status]||INC_ST.open;
+  const roster = isLive() ? LIVE.roster.filter(m=>m.active) : [];
+  openSheet(lf ? "Found item" : INC_KIND[inc.kind] || "Incident", `<div class="ti">${esc(lf ? (inc.item||inc.title) : inc.title)}</div>
+    <div class="sub"><span class="pill" style="background:${st[1]};color:#fff">${st[0]}</span> ${esc(hm(inc.created_at))}${inc.reported_by_name ? " · reported by " + esc(inc.reported_by_name) : ""}${inc.assigned_to_name ? " · with " + esc(inc.assigned_to_name) : ""}</div>
+    ${inc.details ? `<div>${esc(inc.details)}</div>` : ""}
+    ${lf ? (foundPost(inc) ? `<div class="sub">Found at ${esc(foundPost(inc))}</div>` : "") + (inc.returned_to ? `<div class="sub">Returned to ${esc(inc.returned_to)}</div>` : "") : incPost(inc) ? `<div class="sub">Post: ${esc(incPost(inc))}</div>` : ""}
+    ${inc.lat!=null ? `<a class="btn ghost" style="text-align:center;text-decoration:none" href="https://maps.google.com/?q=${inc.lat},${inc.lng}" target="_blank" rel="noopener">Where it was reported</a>` : ""}
+    ${inc.photo_path ? `<div class="sub" id="incPhoto">Photo attached${isLive() && netUp() ? "" : " (shows when online)"}</div>` : ""}
+    ${notes.length ? `<div class="label">Notes</div><div class="list">${notes.map(n=>`<div class="item" style="grid-template-columns:auto minmax(0,1fr)"><div class="t">${esc(hm(n.at))}</div><div><div class="sub">${esc(n.by_name||"Staff")}</div><div>${esc(n.note)}</div></div></div>`).join("")}</div>` : ""}
+    ${inc._queued ? `<div class="notice">Saved on this phone. It sends when the signal is back.</div>` : `
+    ${lead || assignee ? `<div class="field"><label class="label" for="uStatus">Status</label><select id="uStatus">${Object.entries(INC_ST).map(([k,v])=>`<option value="${k}" ${k===inc.status?"selected":""}>${lf && k==="closed" ? "Returned / closed" : v[0]}</option>`).join("")}</select></div>` : ""}
+    ${lead && roster.length ? `<div class="field"><label class="label" for="uAssign">${lf ? "Who has it" : "Assign to"}</label><select id="uAssign"><option value="">No change</option>${roster.map(m=>`<option value="${m.user_id}" ${m.user_id===inc.assigned_to?"selected":""}>${esc(m.name||m.email)}${TEAMS[m.team] ? " (" + esc(TEAMS[m.team].short) + ")" : ""}</option>`).join("")}</select></div>` : ""}
+    ${(lead || assignee) && lf ? `<div class="field"><label class="label" for="uReturned">Returned to (name)</label><input id="uReturned" value="${esc(inc.returned_to||"")}" maxlength="120"></div>` : ""}
+    <div class="field"><label class="label" for="uNote">Add a note</label><input id="uNote" maxlength="2000" placeholder="What changed"></div>
+    <div class="btns" style="justify-content:flex-end"><button class="btn ghost" type="button" data-close="1">Close</button><button class="btn" type="button" data-updinc="${esc(inc.id)}">Save</button></div>`}`);
+  // the photo (staff-incidents bucket, staff read): a short-lived signed link, only while online
+  if(inc.photo_path && isLive() && netUp()){ try{ const r = await SB.client.storage.from("staff-incidents").createSignedUrl(String(inc.photo_path).replace(/^staff-incidents\//, ""), 600);
+    const el = document.getElementById("incPhoto"); if(el && r && r.data && r.data.signedUrl) el.innerHTML = `<img src="${esc(r.data.signedUrl)}" alt="Photo sent with the report" style="display:block;border-radius:10px;max-height:240px">`; }catch(e){} }
+}
+async function updateIncident(id, btn){
+  const g = s => { const el = document.getElementById(s); return el ? (el.value||"").trim() || null : null; };
+  const args = {p_id:id, p_status:g("uStatus"), p_assigned_to:g("uAssign"), p_note:g("uNote"), p_returned_to:g("uReturned")};
+  const cur = incList().find(i=>String(i.id)===String(id)) || {};
+  if(args.p_status===cur.status) args.p_status = null;
+  if(args.p_assigned_to===cur.assigned_to) args.p_assigned_to = null;
+  if(args.p_returned_to===(cur.returned_to||null)) args.p_returned_to = null;
+  if(!args.p_status && !args.p_assigned_to && !args.p_note && !args.p_returned_to){ closeSheet(); return; }
+  if(args.p_returned_to && !args.p_status) args.p_status = "closed";
+  if(!isLive()){ Object.assign(cur, {status:args.p_status||cur.status, returned_to:args.p_returned_to||cur.returned_to}); closeSheet(); toast("Saved (demo)"); render(); return; }
+  if(!netUp()){ toast("No signal: updates need a connection."); return; }
+  btn.disabled = true;
+  try{ const r = await SB.rpc("staff","update_incident",args); if(r) upsertBy(LIVE.incidents, r, true); saveSnap(); closeSheet(); toast("Saved"); render(); }
+  catch(e){ btn.disabled = false; toast(isMissing(e) ? "Incidents: " + OFF : e.message); }
+}
+
+// ---------- Parking lot status (leads: ops.set_lot_status) and live trolleys (ops.live, refreshed on the Posts tab)
+function paintLots(){ const el = document.getElementById("lotList"); if(el) el.innerHTML = lotRows(); if(smap) drawGuest(); }
+async function setLot(id, status){
+  const l = GUEST.lots.find(x=>String(x.id)===String(id)); if(!l) return;
+  if(DEMO){ l.status = status; l.updated_at = new Date().toISOString(); paintLots(); toast(l.name + ": " + LOT_ST[status][0] + " (demo)"); return; }
+  if(!netUp()){ toast("No signal: lot status needs a connection. Call it on the radio."); return; }
+  try{ const r = await SB.rpc("ops","set_lot_status",{p_lot_id:id, p_status:status, p_note:null});
+    const row = (LIVE.ops && (LIVE.ops.lots||[]).find(x=>String(x.id)===String(id))); if(row) Object.assign(row, obj(r) || {}, {status, updated_at:(r && r.updated_at) || new Date().toISOString()});
+    applyOps(LIVE.ops); saveSnap(); paintLots(); toast(l.name + ": " + LOT_ST[status][0] + ". Guests see it in the app."); }
+  catch(e){ toast(isMissing(e) ? "Lot status: " + OFF : e.message); }
+}
+async function refreshOps(){
+  if(!isLive() || !netUp()) return;
+  const r = await part("ops", SB.rpc("ops","live",{p_app:APP}));
+  if(r.ok && obj(r.v)){ LIVE.ops = r.v; applyOps(LIVE.ops); saveSnap(); if(state.tab==="map"){ paintLots(); const tl = document.getElementById("trolleyLine"); if(tl) tl.textContent = GUEST.vehicles.length + " trolley" + (GUEST.vehicles.length===1?"":"s") + " live on the map" + (GUEST.loop ? " · " + GUEST.loop : "") + "."; } }
+}
+setInterval(()=>{ if(state.tab==="map" && document.visibilityState==="visible") refreshOps(); }, 20000);
 // ---------- Gate tab: scanning (live or demo), offline queue, door sales, lanyards, admin panel
 const RESULT = {valid:["VALID","#1f8a4c","Let them in"], already_used:["ALREADY USED","#b3261e","This ticket has already been scanned"], not_valid:["NOT VALID","#b3261e","Not a valid ticket"], wrong_session:["WRONG SESSION","#c25e00","Not valid at this time"], wrong_zone:["WRONG GATE","#c25e00","This pass is not for this gate"], revoked:["REVOKED","#b3261e","This pass was cancelled or replaced. Send them to the box office."], offline:["SAVED OFFLINE","#1d5c94","No connection. It is checked as soon as this device is back online."], error:["CHECK FAILED","#5b6576",""]};
 function logScan(kind, r, synced){ const log = store.get("st.scanlog", []); log.unshift({at:new Date().toISOString(), result:kind, serial:(r&&r.serial)||"", holder:(r&&r.holder)||"", demo:!!(r&&r.demo), synced:!!synced}); store.set("st.scanlog", log.slice(0,30)); }
+// Lane counter: valid entries through this device at this gate today (Eastern), shown big while scanning
+const laneKey = () => eastDay() + "|" + gateCode();
+const laneN = () => (store.get("st.lane", {})[laneKey()]) || 0;
+function laneAdd(){ const l = store.get("st.lane", {}), k = laneKey(), keep = {}; Object.keys(l).filter(x=>x.slice(0,10) >= eastDay(new Date(Date.now() - 3*86400000))).forEach(x=>keep[x] = l[x]); keep[k] = (keep[k]||0) + 1; store.set("st.lane", keep); const el = document.getElementById("laneN"); if(el) el.textContent = keep[k]; }
 function views_gate(){
-  const live = isLive(), q = store.get("st.scanq", []), log = store.get("st.scanlog", []);
+  const live = isLive(), q = store.get("st.scanq", []), log = store.get("st.scanlog", []), g = GATES[state.gate] || Object.values(GATES)[0] || {name:"Gate"};
   setTimeout(fillGate, 0);
   return `<div class="view">
-    ${live ? `<div class="notice">Live · ${esc(LIVE.me.name)} · ${esc(LIVE.me.role)}. Scans check the real ticket list.</div>` : `<div class="notice">Demo scanning: results are simulated. <button class="linkbtn" type="button" data-signin="1" style="background:none;border:0;padding:0;color:var(--gold);font-weight:700">Sign in</button> with your work email for live scanning.</div>`}
+    ${live ? `<div class="notice">Live · ${esc(LIVE.me.name||LIVE.me.email)} · ${esc(LIVE.me.role)}. Scans check the real ticket list${netUp() ? "" : "; with no signal they are checked on this device and upload later"}.</div>` : `<div class="notice">Demo scanning: results are simulated.</div>`}
     <section class="panel" style="padding:14px;display:flex;flex-direction:column;gap:10px">
-      <div class="field"><label class="label" for="gateSel2">This device is at</label><select id="gateSel2">${Object.entries(GATES).map(([k,g])=>`<option value="${k}" ${k===state.gate?"selected":""}>${esc(g.name)}</option>`).join("")}</select></div>
+      <div class="field"><label class="label" for="gateSel2">This device is at</label><select id="gateSel2">${Object.entries(GATES).map(([k,x])=>`<option value="${k}" ${k===state.gate?"selected":""}>${esc(x.name)}${x.kind==="exit" ? " (exit)" : ""}</option>`).join("")}</select></div>
+      ${live && GATE_SRC==="builtin" ? `<div class="sub">Gate list: the built-in 2026 gates until the event plan loads (${OFF.toLowerCase()} or not synced yet).</div>` : ""}
       <button class="btn bigscan" type="button" data-scanmode="ticket">Scan tickets</button>
       <form id="manualScan" style="display:flex;gap:8px"><input id="scanIn" placeholder="Camera won't read it? Paste the code" autocomplete="off" style="flex:1;min-width:0;border:1px solid var(--line);background:var(--panel-2);border-radius:10px;padding:9px 10px"><button class="btn ghost" type="submit">Check</button></form>
-      ${live ? `<div class="kv" id="gcounts"><span class="sub">Loading counts…</span></div>` : ""}
+      <div class="kv"><span><b id="laneGate">${laneN()}</b> in through this lane today</span></div>
+      ${live ? `<div class="kv" id="gcounts"><span class="sub">${netUp() ? "Loading counts…" : "Gate totals show when the signal is back."}</span></div>` : ""}
       ${badgeListLine()}
       ${q.length ? `<div class="sub" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${q.length} scan${q.length===1?"":"s"} saved offline, waiting to be checked. <button class="btn ghost" type="button" data-syncscans="1" style="padding:6px 10px">Sync now</button></div>` : ""}
     </section>
     ${can("staff") ? `<section class="panel" style="padding:14px;display:flex;flex-direction:column;gap:8px"><div class="label">Desk</div><div class="btns"><button class="btn" type="button" data-doorsale="1">Door sale</button><button class="btn ghost" type="button" data-lanyard="1">Lanyard pickup</button></div><div class="sub">Door sale: take payment first (cash or card reader), then the guest scans their ticket from this screen.</div></section>` : live ? `<div class="notice">Door sales and lanyards open when an admin makes you staff.</div>` : ""}
     ${can("admin") ? `<section class="panel" style="padding:14px;display:flex;flex-direction:column;gap:8px"><div class="label">Admin</div><div class="btns"><button class="btn" type="button" data-adm="comp">Issue comps</button>${LIVE.me.can_override ? `<button class="btn" type="button" data-adm="apply">Apply tickets</button>` : ""}<button class="btn ghost" type="button" data-adm="find">Find a ticket</button><button class="btn ghost" type="button" data-adm="report">Comp &amp; override report</button><button class="btn ghost" type="button" data-adm="roster">Staff roster</button></div><div class="sub">Every comp and override is logged with who, when and why.${LIVE.me.can_override ? "" : " Applying, moving or removing tickets needs an admin with override access."}</div></section>` : ""}
-    <section class="panel" style="padding:14px;display:flex;flex-direction:column;gap:6px"><div class="label">Gate check-in code</div><div class="sub">The QR guests scan with their own phone to check themselves in.</div><div class="btns"><button class="btn ghost" type="button" data-gateqr="${state.gate}">Show gate code</button></div></section>
+    ${DEMO || can("lead") ? `<section class="panel" style="padding:14px;display:flex;flex-direction:column;gap:6px"><div class="label">Gate check-in code</div><div class="sub">The QR and printed code for ${esc(g.name)}.</div><div class="btns"><button class="btn ghost" type="button" data-gateqr="${state.gate}">Show gate code</button></div></section>` : ""}
     ${log.length ? `<h2>Recent scans on this device</h2><div class="list">${log.slice(0,12).map(l=>`<div class="item" style="grid-template-columns:auto minmax(0,1fr)"><div class="t">${hm(l.at)}</div><div><div class="ti" style="color:${(RESULT[l.result]||RESULT.error)[1]}">${(RESULT[l.result]||RESULT.error)[0]}${l.demo?" (demo)":""}${l.synced?" (synced)":""}</div><div class="sub">${esc([l.holder, l.serial].filter(Boolean).join(" · ") || "Unknown code")}</div></div></div>`).join("")}</div>` : ""}
   </div>`;
 }
 async function fillGate(){
-  const el = document.getElementById("gcounts"); if(!el || !isLive()) return;
+  const el = document.getElementById("gcounts"); if(!el || !isLive() || !netUp()) return;
   try{ const c = await SB.rpc("tix", "gate_counts", {p_app:APP}); const e2 = document.getElementById("gcounts"); if(e2) e2.innerHTML = `<span><b>${c.today_valid||0}</b> admitted today</span><span><b>${c.today_rejected||0}</b> turned away</span><span><b>${c.tickets_out||0}</b> tickets out</span>`; }
   catch(e){ el.innerHTML = `<span class="sub">Counts unavailable: ${esc(e.message)}</span>`; }
 }
@@ -871,10 +1280,10 @@ function queueScan(qr){ const q = store.get("st.scanq", []); q.push({qr, gate:st
 // cached bundle's badges list decides (serial listed, r <= rev, zone, tickets_left minus this device's own admits since the
 // list was fetched). Every badge scan is queued with a scan id and uploaded through tix.scan_badge (p_offline true,
 // deduped on p_scan_id), so the server records it once and has the last word.
-const gateCode = gk => { const k = gk || state.gate, g = GATES[k] || GATES.MAIN; return "AUDRAIN-CHECKIN:" + g.ev + ":" + (GATES[k] ? k : "MAIN"); };
+// The gate identifier comes from the event plan (tix.gates.code), never the printed check-in code.
+const gateCode = gk => { const g = GATES[gk || state.gate] || Object.values(GATES)[0]; return g ? g.code : ""; };
 const BUNDLE_MAX_AGE = 24*3600*1000;   // an older list is not trusted: a badge voided since then would still pass
 const newScanId = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
-const eastDay = (d) => new Intl.DateTimeFormat("en-CA", {timeZone:"America/New_York"}).format(d || new Date());
 function parseBadge(txt){
   const s = String(txt||"").trim(), bar = s.indexOf("|");
   const printed = bar >= 0 ? s.slice(0, bar).trim() : s, tail = bar >= 0 ? s.slice(bar+1).trim() : "";
@@ -888,7 +1297,7 @@ function parseBadge(txt){
 function cachedBundle(){ const b = store.get("st.bundle." + gateCode(), null); return b && Date.now() - (b._fetched||0) < BUNDLE_MAX_AGE ? b : null; }
 let bundleBusy = false;
 async function refreshBundle(){
-  if(bundleBusy || !isLive() || navigator.onLine===false) return;
+  if(bundleBusy || !isLive() || !netUp()) return;
   bundleBusy = true; const code = gateCode(), t0 = Date.now();
   try{ const b = await SB.rpc("tix", "scanner_bundle", {p_app:APP, p_gate:code}); if(b && Array.isArray(b.badges)){ b._fetched = t0; store.set("st.bundle." + code, b); } }
   catch(e){ console.warn("[staff] scanner bundle:", e.message); }
@@ -898,7 +1307,7 @@ async function refreshBundle(){
 function badgeListLine(){
   if(!isLive() && !cachedBundle()) return "";
   const b = cachedBundle();
-  return `<div class="sub" id="badgeList">${b ? `Offline badge list: ${b.badges.length} badge${b.badges.length===1?"":"s"}, updated ${hm(new Date(b._fetched).toISOString())}.` : "Offline badge list not loaded yet: printed badges need a connection."}</div>`;
+  return `<div class="sub" id="badgeList">${b ? `Offline badge list: ${b.badges.length} badge${b.badges.length===1?"":"s"}, updated ${hm(new Date(b._fetched).toISOString())}.` : "Offline badge list not loaded yet: printed badges and phone passes need a connection once."}</div>`;
 }
 // This device's own admits (printed badges and phone passes share the serial, so one list), so a second scan of the
 // same pass is caught before the server sees the first.
@@ -931,32 +1340,32 @@ async function handleBadge(qr, p){
   const serial = p.serial, at = new Date().toISOString(), scan_id = newScanId(), code = gateCode();
   // the upload string: the printed part with its code, else the serial alone (scan_badge then trusts this device's signature check)
   const upload = "AUDRAIN-BADGE:" + serial + (p.code ? ":" + p.code : "");
-  if(isLive() && navigator.onLine!==false && p.code){
+  if(!isLive()){ showResult(demoScan(qr), {serial, demo:true}); return; }
+  if(netUp() && p.code){
     try{ const r = await SB.rpc("tix", "scan_badge", {p_app:APP, p_qr:upload, p_gate:code, p_device:DEVICE, p_scan_id:scan_id});
       showResult(r.result, Object.assign({serial}, r, {type:r.ticket && r.ticket.type, is_comp:r.ticket && r.ticket.is_comp})); flushScans(); return; }
     catch(e){ if(!isNetErr(e)){ showResult("error", {serial, msg:e.message}); return; } }
   }
   const b = cachedBundle();
-  if(!b && !isLive()){ showResult(demoScan(qr), {serial, demo:true}); return; }
   const d = b ? await badgeOffline(p, b) : null;
   const q = store.get("st.scanq", []);
   q.push({kind:"badge", qr:upload, gate:state.gate, gate_code:code, scan_id, at, local:d ? d.kind : "offline"}); store.set("st.scanq", q);
   if(d && d.kind==="valid" && !(b.gate && b.gate.kind==="exit")) noteAdmit(serial, code, at, scan_id);
   if(!d){ showResult("offline", {serial}); }
   else showResult(d.kind, {serial, offline:true, msg:(d.msg ? d.msg + " " : "") + "Checked on this device with no signal. It uploads when the connection is back."});
-  if(isLive() && navigator.onLine!==false) flushScans();
+  if(netUp()) flushScans();
 }
 
 // ---------- Phone passes, online and OFFLINE (2026-10-23). The attendee app shows AUD1.<claims>.<sig>.<t>.<devsig>, redrawn
 // every 15 s and signed by the phone's own P-256 key. AudrainPass.verify with requireRotating proves the server signature
 // (bundle public_keys), the time step (+/-2 steps of this device's clock, corrected by the bundle's server_time) and the
 // phone's signature over serial|t, so a screenshot fails once its step is stale and a 3-part copy fails as not rotating.
-// Online the gate decision is tix.scan_pass with the claims' serial + rev. Offline the cached bundle decides: revocations,
-// the claims' zone short codes (z) against the gate's zone_code ('all' passes), and anti-passback as for badges: the
-// bundle's per-pass tickets_left for this gate (bundle.passes) minus this device's own admits, so a phone holding four
-// tickets admits four times. A pass missing from that list (bought after the list was made) or an older bundle without
-// it falls back to the admitted list plus this device's own admits. Queued as kind 'pass' and uploaded through tix.scan_pass with p_offline true
-// and the same scan id, so the server records it once and has the last word.
+// Online the gate decision is tix.scan_pass with the claims' serial + rev. Offline (including a cold start from the phone
+// copy) the cached bundle decides: revocations, the claims' zone short codes (z) against the gate's zone_code ('all'
+// passes), and anti-passback as for badges: the bundle's per-pass tickets_left for this gate (bundle.passes) minus this
+// device's own admits, so a phone holding four tickets admits four times. A pass missing from that list (bought after the
+// list was made) or an older bundle without it falls back to the admitted list plus this device's own admits. Queued as
+// kind 'pass' and uploaded through tix.scan_pass with p_offline true and the same scan id, so the server records it once.
 const PASS_MSG = {stale_code:"Old code: a screenshot or a frozen screen. Ask them to open the pass in the app.",
   not_rotating:"This code does not move: a screenshot or copy of a pass. Ask them to open the pass in the app.",
   bad_device_sig:"The code was not made on the phone this pass belongs to.", bad_signature:"Pass signature does not check out.",
@@ -976,7 +1385,7 @@ async function handlePass(qr){
   const at = new Date().toISOString(), scan_id = newScanId(), code = gateCode();
   if(!isLive()){ showResult(demoScan(qr), {demo:true}); return; }
   if(!window.AudrainPass){ showResult("error", {msg:"The phone pass check (pass.js) is missing on this device. Reload the app."}); return; }
-  let online = navigator.onLine!==false, b = cachedBundle();
+  let online = netUp(), b = cachedBundle();
   if(!b && online){ await refreshBundle(); b = cachedBundle(); }
   // no keys: the pass cannot be proven, and an unproven upload would let a screenshot through, so nothing is queued
   if(!b){ showResult("error", {msg:"Phone passes cannot be checked: this gate's key list is not loaded. Connect once, or use the box office."}); return; }
@@ -1002,7 +1411,7 @@ async function handlePass(qr){
   q.push({kind:"pass", serial, rev, gate:state.gate, gate_code:code, scan_id, at, local:d.kind}); store.set("st.scanq", q);
   if(d.kind==="valid" && !(b.gate && b.gate.kind==="exit")) noteAdmit(serial, code, at, scan_id);
   showResult(d.kind, Object.assign(who, {offline:true, msg:(d.msg ? d.msg + " " : "") + "Checked on this device with no signal. It uploads when the connection is back."}));
-  if(isLive() && navigator.onLine!==false) flushScans();
+  if(netUp()) flushScans();
 }
 
 async function handleScan(qr){
@@ -1011,13 +1420,13 @@ async function handleScan(qr){
   if(/^AUD1\./.test(qr)) return handlePass(qr);   // phone pass (old CONCOURS-TICKET / lanyard codes stay on tix.scan below)
   const serial = (qr.split(":")[1]||qr).toUpperCase();
   if(!isLive()){ const k = demoScan(qr); showResult(k, {serial, demo:true}); return; }
-  if(navigator.onLine===false){ queueScan(qr); showResult("offline", {serial}); return; }
+  if(!netUp()){ queueScan(qr); showResult("offline", {serial}); return; }
   try{ const r = await SB.rpc("tix", "scan", {p_app:APP, p_qr:qr, p_gate:state.gate, p_device:DEVICE}); showResult(r.result, Object.assign({serial}, r)); flushScans(); }
   catch(e){ if(isNetErr(e)){ queueScan(qr); showResult("offline", {serial}); } else showResult("error", {serial, msg:e.message}); }
 }
 let flushing = false;
 async function flushScans(){
-  if(flushing || !isLive() || navigator.onLine===false) return;
+  if(flushing || !isLive() || !netUp()) return;
   const q = store.get("st.scanq", []); if(!q.length) return;
   flushing = true; let ok = 0, bad = 0; const left = [];
   const synced = {};
@@ -1041,31 +1450,36 @@ async function flushScans(){
   if(Object.keys(synced).length) refreshBundle();
   if(state.tab==="gate") render();
 }
-addEventListener("online", ()=>{ flushScans(); refreshBundle(); });
 setInterval(()=>refreshBundle(), 5*60*1000);   // keep the offline badge list fresh while there is signal
 let resT = null;
 function showResult(kind, r){
   const [h, bg, sub] = RESULT[kind] || RESULT.error, el = document.getElementById("scanRes");
+  if(kind==="valid") laneAdd();
   el.style.background = bg; el.dataset.result = kind;
-  el.innerHTML = `<div class="rk">${r && r.demo ? "Demo · " : ""}${r && r.offline ? "Offline · " : ""}${esc((GATES[state.gate]||GATES.MAIN).name)}</div><h1>${h}</h1>${r && r.holder ? `<div class="rh">${esc(r.holder)}</div>` : ""}<div class="rd">${esc([r && r.type, r && r.serial].filter(Boolean).join(" · "))}${r && r.is_comp ? " · COMP" : ""}</div><div class="rs">${esc((r && r.msg) || sub)}</div><button type="button" class="btn" data-resnext="1">Next guest</button>`;
+  el.innerHTML = `<div class="rk">${r && r.demo ? "Demo · " : ""}${r && r.offline ? "Offline · " : ""}${esc((GATES[state.gate]||{name:"Gate"}).name)}</div><h1>${h}</h1>${r && r.holder ? `<div class="rh">${esc(r.holder)}</div>` : ""}<div class="rd">${esc([r && r.type, r && r.serial].filter(Boolean).join(" · "))}${r && r.is_comp ? " · COMP" : ""}</div><div class="rs">${esc((r && r.msg) || sub)}</div><div class="rk">Lane today: ${laneN()}</div><button type="button" class="btn" data-resnext="1">Next guest</button>`;
   el.hidden = false; logScan(kind, r);
-  try{ navigator.vibrate && navigator.vibrate(kind==="valid" ? [60,40,60] : [300]); }catch(e){}
+  buzz(kind==="valid" ? [60,40,60] : [300]);
   clearTimeout(resT); if(kind==="valid") resT = setTimeout(nextGuest, 2500);
   if(state.tab==="gate" && !SCAN) render();
 }
 function nextGuest(){ clearTimeout(resT); const el = document.getElementById("scanRes"); if(el) el.hidden = true; if(SCAN) SCAN.busy = false; if(state.tab==="gate" && !SCAN) render(); }
 
-// Camera scanner: BarcodeDetector where the browser has it, jsQR otherwise
-let SCAN = null;
-function loadJsQR(){ return new Promise(res=>{ if(window.jsQR) return res(true); const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"; sc.onload = ()=>res(true); sc.onerror = ()=>res(false); document.head.appendChild(sc); }); }
+// Camera scanner: BarcodeDetector where the browser has it, the vendored jsQR otherwise. While the scanner is open the
+// screen stays on (Screen Wake Lock, re-taken when the app comes back to the front); decoding runs every 250 ms and
+// drops to every 800 ms after 20 s with no code in view, to save battery between guests.
+let SCAN = null, wakeLock = null;
+const SCAN_FAST = 250, SCAN_IDLE = 800, IDLE_AFTER = 20000;
+async function wakeOn(){ try{ if(navigator.wakeLock && !wakeLock){ const l = await navigator.wakeLock.request("screen"); if(!SCAN){ l.release(); return; } wakeLock = l; l.addEventListener && l.addEventListener("release", ()=>{ if(wakeLock===l) wakeLock = null; }); } }catch(e){} }
+function wakeOff(){ const l = wakeLock; wakeLock = null; try{ l && l.release(); }catch(e){} }
+function loadJsQR(){ return new Promise(res=>{ if(window.jsQR) return res(true); const sc = document.createElement("script"); sc.src = "vendor/jsqr/jsQR.js"; sc.onload = ()=>res(true); sc.onerror = ()=>res(false); document.head.appendChild(sc); }); }
 function openScanner(mode){
   const titles = {ticket:"Scan tickets", lanyard:"Scan the lanyard", lyticket:"Scan the guest's ticket"};
-  openSheet(titles[mode], `<div class="scanbox"><video id="scanVid" playsinline muted></video><div class="scanframe"></div></div>
+  openSheet(titles[mode], `<div class="scanbox" id="scanBox" data-rate="fast"><video id="scanVid" playsinline muted></video><div class="scanframe"></div></div>
     <div class="sub" id="scanMsg" role="status">Starting camera…</div>
-    ${mode==="ticket" ? `<div class="sub">${esc((GATES[state.gate]||GATES.MAIN).name)} · ${isLive() ? "live" : "demo"}</div>` : ""}
+    ${mode==="ticket" ? `<div class="lane"><span id="laneN">${laneN()}</span><span>in through this lane today<br>${esc((GATES[state.gate]||{name:"Gate"}).name)} · ${isLive() ? (netUp() ? "live" : "offline, checked on this device") : "demo"}</span></div>` : ""}
     <div class="btns" style="justify-content:flex-end"><button class="btn ghost" type="button" data-close="1">${mode==="ticket" ? "Stop scanning" : "Cancel"}</button></div>`);
-  SCAN = {mode, stream:null, timer:null, busy:false, last:"", lastAt:0};
-  startCamera();
+  SCAN = {mode, stream:null, timer:null, busy:false, last:"", lastAt:0, seenAt:Date.now()};
+  wakeOn(); startCamera();
 }
 async function startCamera(){
   const msg = t => { const m = document.getElementById("scanMsg"); if(m) m.textContent = t; };
@@ -1080,18 +1494,26 @@ async function startCamera(){
     if(!det) await loadJsQR();
     const cv = document.createElement("canvas"), cx = cv.getContext("2d", {willReadFrequently:true});
     msg("Point at the QR code…");
-    me.timer = setInterval(async ()=>{
-      if(SCAN!==me || me.busy || !v.videoWidth) return;
-      try{
-        let txt = null;
-        if(det){ const r = await det.detect(v); if(r.length) txt = r[0].rawValue; }
-        else if(window.jsQR){ cv.width = v.videoWidth; cv.height = v.videoHeight; cx.drawImage(v,0,0); const d = cx.getImageData(0,0,cv.width,cv.height); const r = jsQR(d.data, d.width, d.height); if(r) txt = r.data; }
-        if(txt && !(txt===me.last && Date.now()-me.lastAt<4000)){ me.last = txt; me.lastAt = Date.now(); onScanned(txt); }
-      }catch(e){}
-    }, 300);
+    const tick = async ()=>{
+      if(SCAN!==me) return;
+      if(!me.busy && v.videoWidth){
+        try{
+          let txt = null;
+          if(det){ const r = await det.detect(v); if(r.length) txt = r[0].rawValue; }
+          else if(window.jsQR){ cv.width = v.videoWidth; cv.height = v.videoHeight; cx.drawImage(v,0,0); const d = cx.getImageData(0,0,cv.width,cv.height); const r = jsQR(d.data, d.width, d.height); if(r) txt = r.data; }
+          if(txt) me.seenAt = Date.now();
+          if(txt && !(txt===me.last && Date.now()-me.lastAt<4000)){ me.last = txt; me.lastAt = Date.now(); onScanned(txt); }
+        }catch(e){}
+      }
+      if(me.busy) me.seenAt = Date.now();   // a guest at the lane: stay fast
+      const idle = Date.now() - me.seenAt > IDLE_AFTER, box = document.getElementById("scanBox");
+      if(box) box.dataset.rate = idle ? "idle" : "fast";
+      if(SCAN===me) me.timer = setTimeout(tick, idle ? SCAN_IDLE : SCAN_FAST);
+    };
+    tick();
   }catch(e){ msg("The camera isn't available here. Paste the code on the Gate tab instead."); }
 }
-function stopScanner(){ if(!SCAN) return; const s = SCAN; SCAN = null; if(s.timer) clearInterval(s.timer); if(s.stream) s.stream.getTracks().forEach(t=>t.stop()); }
+function stopScanner(){ if(!SCAN) return; const s = SCAN; SCAN = null; if(s.timer) clearTimeout(s.timer); if(s.stream) s.stream.getTracks().forEach(t=>t.stop()); wakeOff(); }
 function onScanned(txt){
   const mode = SCAN.mode;
   if(mode==="ticket"){ SCAN.busy = true; handleScan(txt); return; }
@@ -1103,7 +1525,6 @@ const parseLanyard = t => { t = String(t||"").trim(); return (/-LANYARD:/i.test(
 
 // Claim codes: the guest scans one with the attendee app (My Tickets > Add a ticket); it works once and locks to that phone
 let CLAIM = null;
-function drawQR(el, text, size){ if(!el) return; el.innerHTML = ""; el.dataset.code = text; if(window.QRCode) new QRCode(el, {text, width:size, height:size, colorDark:"#003057", colorLight:"#ffffff", correctLevel:QRCode.CorrectLevel.M}); else el.textContent = text; }
 function claimSheet(title, tickets, email, note){ CLAIM = {title, tickets:tickets||[], email, note, i:0}; paintClaim(); }
 function paintClaim(){
   const c = CLAIM, n = c.tickets.length, t = c.tickets[c.i]; if(!t){ closeSheet(); return; }
@@ -1115,7 +1536,6 @@ function paintClaim(){
     <div class="btns" style="justify-content:flex-end"><button class="btn" type="button" data-close="1">Done</button></div>`);
   if(code) drawQR(document.getElementById("claimQR"), code, 240);
 }
-
 // Door sale (staff and up)
 async function typeOptions(){
   if(!LIVE.sellable) LIVE.sellable = await SB.rpc("tix", "sellable", {p_app:APP});
@@ -1203,10 +1623,10 @@ async function admSheet(kind){
   }
   if(kind==="roster"){
     try{ LIVE.roster = await SB.select("staff", "members", q=>q.eq("app",APP).order("name")); }catch(e){ toast(e.message); return; }
-    openSheet("Staff roster", `<div class="sub">${LIVE.roster.length} people. New staff appear after their first sign-in with a work email. Changes save per person.</div>
+    openSheet("Staff roster", `<div class="sub">${LIVE.roster.length} people. New staff appear after their first sign-in (invites are in the admin portal). Changes save per person.</div>
       <div class="list">${LIVE.roster.map(m=>`<div class="item" style="grid-template-columns:minmax(0,1fr)"><div style="display:flex;flex-direction:column;gap:8px"><div><div class="ti">${esc(m.name||m.email)}${m.user_id===LIVE.uid?" (you)":""}</div><div class="sub">${esc(m.email)}</div></div>
         <div class="btns" style="align-items:center"><select data-rrole="${m.user_id}" aria-label="Role">${["volunteer","staff","lead","admin"].map(r=>`<option ${r===m.role?"selected":""}>${r}</option>`).join("")}</select>
-        <select data-rteam="${m.user_id}" aria-label="Team"><option value="">No team</option>${Object.entries(TEAMS).map(([k,t])=>`<option value="${k}" ${k===m.team?"selected":""}>${esc(t.short)}</option>`).join("")}</select>
+        <select data-rteam="${m.user_id}" aria-label="Team"><option value="">No team</option>${[...new Set(Object.keys(TEAMS).concat(m.team ? [m.team] : []))].map(k=>`<option value="${esc(k)}" ${k===m.team?"selected":""}>${esc(teamInfo(k).short)}</option>`).join("")}</select>
         <label class="sub" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-ractive="${m.user_id}" ${m.active?"checked":""}> Active</label>
         <label class="sub" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-rover="${m.user_id}" ${m.can_override?"checked":""} ${LIVE.me.can_override?"":"disabled"}> Override</label>
         <button class="btn ghost" type="button" data-rsave="${m.user_id}" style="padding:7px 10px">Save</button></div></div></div>`).join("")}</div>
@@ -1265,18 +1685,17 @@ async function rosterSave(uid){
     p_can_override: LIVE.me.can_override ? g("rover").checked : null};
   try{ await SB.rpc("staff", "admin_set_member", args); LIVE.roster = await SB.select("staff", "members", q=>q.eq("app",APP).order("name")); toast("Saved"); }catch(e){ toast(e.message); }
 }
-
-// ---------- Sign-in sheet (header button) and real staff sign-in
+// ---------- Header button: who is signed in (live) or the demo team picker
 function whoSheet(){
-  const picker = `<div class="teams">${Object.entries(TEAMS).map(([k,x])=>`<button type="button" class="team" style="--c:${x.c}" data-pickteam="${k}" aria-pressed="${k===state.team}"><span class="n">${esc(x.name)}</span><span class="sub">${x.radio}</span></button>`).join("")}</div>`;
   if(isLive()){
-    const tn = LIVE.me.team && TEAMS[LIVE.me.team] ? TEAMS[LIVE.me.team].name : "No team yet";
-    openSheet("Signed in", `<div><div class="ti">${esc(LIVE.me.name)}</div><div class="sub">${esc(LIVE.me.email)} · ${esc(LIVE.me.role)}${LIVE.me.can_override ? " · override" : ""} · ${esc(tn)}</div></div>
-      ${can("lead") ? `<div class="label">View shifts and posts as</div>${picker}` : ""}
+    const tn = LIVE.me.team ? teamInfo(LIVE.me.team).name : "No team yet";
+    openSheet("Signed in", `<div><div class="ti">${esc(LIVE.me.name||LIVE.me.email)}</div><div class="sub">${esc(LIVE.me.email)} · ${esc(LIVE.me.role)}${LIVE.me.can_override ? " · override" : ""} · ${esc(tn)}</div></div>
+      <div class="sub">${LIVE.cached ? "Offline: running on this phone's copy from " + esc(LIVE.at ? new Date(LIVE.at).toLocaleString("en-US",{timeZone:TZ, weekday:"short", hour:"numeric", minute:"2-digit"}) : "earlier") + "." : "Live and synced."}</div>
       <button class="btn ghost" type="button" data-signout="1">Sign out</button>`);
     return;
   }
-  openSheet("Switch team (demo)", `<p class="sub">You're in demo mode. Sign in with your work email for live chat, pings, alerts and gate scanning.</p><button class="btn" type="button" data-signin="1">Sign in with your work email</button><p class="sub">For the demo, pick any team to see its shifts, posts and chat.</p>${picker}`);
+  const picker = `<div class="teams">${Object.entries(TEAMS).map(([k,x])=>`<button type="button" class="team" style="--c:${x.c}" data-pickteam="${k}" aria-pressed="${k===state.team}"><span class="n">${esc(x.name)}</span><span class="sub">${x.radio}</span></button>`).join("")}</div>`;
+  openSheet("Demo: view as a team", `<p class="sub">Demo mode: sample data only. Pick a team to see its shifts, posts and chat.</p>${picker}<a class="btn ghost" style="text-align:center;text-decoration:none" href="./">Leave demo</a>`);
 }
 const DEMO_VIEWS = {chat:views.chat, team:views.team, alerts:views.alerts};
 views.chat = () => isLive() ? liveChat() : DEMO_VIEWS.chat();
@@ -1287,7 +1706,8 @@ views.gate = views_gate;
 
 document.addEventListener("click", ev=>{
   const t = ev.target.closest("button"); if(!t) return; const ds = t.dataset;
-  if(ds.signin){ closeSheet(); showGate(); return; }
+  if(ds.banclose){ $("#pingBan").hidden = true; if(!ds.showpost) return; }
+  if(ds.tab){ go(ds.tab); return; }
   if(ds.lchan){ state.lchan = ds.lchan; render(); return; }
   if(ds.lthread){ const owner = ds.lthread.slice(3).split(":")[0]; state.extraChans = (state.extraChans||[]).filter(x=>x[0]!==ds.lthread).concat([[ds.lthread, "Ops: " + whoName(owner)]]); state.lchan = ds.lthread; render(); return; }
   if(ds.ldm){ const ch = dmThread(LIVE.uid, ds.ldm); state.extraChans = (state.extraChans||[]).filter(x=>x[0]!==ch).concat([[ch, whoName(ds.ldm)]]); state.lchan = ch; go("chat"); return; }
@@ -1307,7 +1727,62 @@ document.addEventListener("click", ev=>{
   if(ds.aact){ const [id, a] = ds.aact.split("|"); actSheet(id, a); return; }
   if(ds.aactgo){ const [id, a] = ds.aactgo.split("|"); actGo(id, a, t); return; }
   if(ds.rsave){ rosterSave(ds.rsave); return; }
+  if(ds.day){ state.day = ds.day; render(); return; }
+  if(ds.checkin){ const [id, k] = ds.checkin.split("|"); doCheckin(id, k||"in"); return; }
+  if(ds.showpost){ const k = ds.showpost; if(state.tab!=="map"){ go("map"); } showPost(k); if(smap && POSTS[k] && POSTS[k].ll) smap.flyTo(POSTS[k].ll, 17, {duration:.6}); return; }
+  if(ds.flypost){ if(smap && POSTS[ds.flypost] && POSTS[ds.flypost].ll){ smap.flyTo(POSTS[ds.flypost].ll, 17, {duration:.6}); document.getElementById("smap").scrollIntoView({behavior:"smooth", block:"center"}); } return; }
+  if(ds.zoom){ zoomTo(ds.zoom); return; }
+  if(ds.placepin){ placing = !placing; t.textContent = placing ? "Tap the map to place…" : "Place pin"; if(placing){ toast("Zoom in, then tap where it goes"); document.getElementById("smap").scrollIntoView({behavior:"smooth", block:"center"}); } return; }
+  if(ds.savepin){ savePin(ds.savepin, t); return; }
+  if(ds.delpin){ delPin(ds.delpin); return; }
+  if(ds.lotset){ const [id, s] = ds.lotset.split("|"); setLot(id, s); return; }
+  if(ds.chan){ state.chan = ds.chan; render(); return; }
+  if(ds.shareloc && isLive()){ myPos().then(pos=>liveSend(pos ? "\u{1F4CD} " + pos[0] + "," + pos[1] : "At " + postName(curPost()))); return; }
+  if(ds.shareloc){ (state.msgs[state.chan] = state.msgs[state.chan]||[]).push({by:"You", team:state.team, t:now(), txt:"Shared location: " + postName(curPost()), me:true, loc:true}); store.set("st.msgs",state.msgs); render(); return; }
+  if(ds.viewteam){ state.viewTeam = state.viewTeam===ds.viewteam ? null : ds.viewteam; render(); return; }
+  if(ds.dm && isLive()){ go("chat"); return; }
+  if(ds.dm){ state.chan = "ops"; go("chat"); toast("Direct messages open in Ops Desk for this demo"); return; }
+  if(ds.ack && isLive()){ ackAlert(ds.ack); return; }
+  if(ds.ack){ const a = state.alerts.find(x=>x.id==ds.ack); a.ack = true; store.set("st.alerts",state.alerts); toast("Acknowledged (demo)."); render(); return; }
+  if(ds.ackstatus){ ackStatusSheet(ds.ackstatus); return; }
+  if(ds.compose){ composeSheet(); return; }
+  if(ds.sendalert){ sendAlert(t); return; }
+  if(ds.report){ reportSheet(ds.report); return; }
+  if(ds.sendinc){ sendIncident(ds.sendinc, t); return; }
+  if(ds.inc){ incidentSheet(ds.inc); return; }
+  if(ds.updinc){ updateIncident(ds.updinc, t); return; }
+  if(ds.incf){ state.incFilter = ds.incf; render(); return; }
+  if(ds.ping){ pingSheet(ds.ping==="1" ? null : ds.ping); return; }
+  if(ds.sendping){ sendPing(); return; }
+  if(ds.dirs){ state.dirDraft = null; dirSheet(ds.dirs==="1" ? null : ds.dirs); return; }
+  if(ds.dropdir){ state.dirDraft = {to: $("#pTo").value, note: $("#dNote").value}; state.dropping = true; closeSheet(); if(state.tab!=="map") go("map"); toast("Tap the map where they should go"); setTimeout(()=>{ const m = document.getElementById("smap"); if(m) m.scrollIntoView({behavior:"smooth", block:"center"}); }, 150); return; }
+  if(ds.senddir){ sendDir(); return; }
+  if(ds.opendir){ openDir(ds.opendir); return; }
+  if(ds.simin){ simulateIncoming(); return; }
+  if(ds.reply){ const [id, v] = ds.reply.split("|"); const p = state.pings.find(x=>x.id==id); if(p){ p.reply = v; savePings(); } $("#pingBan").hidden = true; toast("Replied: " + v); if(state.tab==="alerts") render(); return; }
+  if(ds.signout){ signOut(ds.signout==="force"); return; }
+  if(ds.gateqr){ gateQrSheet(ds.gateqr); return; }
+  if(ds.printgate){ try{ window.print(); }catch(e){} return; }
+  if(ds.close){ closeSheet(); return; }
+  if(t.id==="whoBtn"){ whoSheet(); return; }
+  if(ds.pickteam){ state.team = ds.pickteam; store.set("st.team",state.team); state.day=null; closeSheet(); toast("Now viewing as " + T().name); render(); return; }
 });
+// Shared pins: leads add and remove them for everyone (staff.add_pin / remove_pin); the demo keeps them on this phone
+async function savePin(llStr, btn){
+  const ll = llStr.split(",").map(Number), label = (document.getElementById("pinLabel").value||"").trim() || "Pin", kind = document.getElementById("pinType").value, hrs = Number(document.getElementById("pinHrs").value)||0;
+  if(!isLive()){ PINS.push({ll, label, type:kind, t:now(), by:T().short}); savePins(); closeSheet(); drawPins(); toast("Pin placed (demo, this phone only)."); return; }
+  if(!netUp()){ toast("No signal: pins need a connection."); return; }
+  btn.disabled = true;
+  try{ const r = await SB.rpc("staff","add_pin",{p_app:APP, p_label:label, p_kind:kind, p_lat:ll[0], p_lng:ll[1], p_expires_at:hrs ? new Date(Date.now() + hrs*3600000).toISOString() : null});
+    if(r) upsertBy(LIVE.pins, r); saveSnap(); closeSheet(); drawPins(); toast("Pin placed. Everyone on staff sees it."); }
+  catch(e){ btn.disabled = false; toast(isMissing(e) ? "Shared pins: " + OFF : e.message); }
+}
+async function delPin(id){
+  if(!isLive()){ PINS.splice(Number(id),1); savePins(); if(smap) smap.closePopup(); drawPins(); toast("Pin removed"); return; }
+  if(!netUp()){ toast("No signal: pins need a connection."); return; }
+  try{ await SB.rpc("staff","remove_pin",{p_id:id}); LIVE.pins = LIVE.pins.filter(p=>String(p.id)!==String(id)); saveSnap(); if(smap) smap.closePopup(); drawPins(); toast("Pin removed"); }
+  catch(e){ toast(isMissing(e) ? "Shared pins: " + OFF : e.message); }
+}
 document.addEventListener("submit", ev=>{
   if(ev.target.id==="manualScan"){ ev.preventDefault(); const i = $("#scanIn"); const v = (i.value||"").trim(); if(!v) return; i.value = ""; handleScan(v); }
   if(ev.target.id==="admFind"){ ev.preventDefault(); afFind(); }
@@ -1317,62 +1792,39 @@ document.addEventListener("change", ev=>{
   if(ev.target.id==="dsType" || ev.target.id==="dsQty") dsTotal();
 });
 document.addEventListener("input", ev=>{ if(ev.target.id==="dsQty") dsTotal(); });
-
-document.addEventListener("click", ev=>{
-  const t = ev.target.closest("button"); if(!t) return; const ds = t.dataset;
-  if(ds.tab){ go(ds.tab); return; }
-  if(ds.day){ state.day = ds.day; render(); return; }
-  if(ds.checkin){ const d=new Date(); state.checkin[ds.checkin] = d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}); store.set("st.checkin",state.checkin); toast("Checked in. Your lead can see you're at your post."); render(); return; }
-  if(ds.showpost){ if(state.tab!=="map"){ go("map"); } showPost(ds.showpost); if(smap) smap.flyTo(POSTS[ds.showpost].ll, 17, {duration:.6}); return; }
-  if(ds.flypost){ if(smap){ smap.flyTo(POSTS[ds.flypost].ll, 17, {duration:.6}); document.getElementById("smap").scrollIntoView({behavior:"smooth", block:"center"}); } return; }
-  if(ds.zoom){ zoomTo(ds.zoom); return; }
-  if(ds.placepin){ placing = !placing; t.textContent = placing ? "Tap the map to place\u2026" : "Place pin"; if(placing){ toast("Zoom in, then tap where it goes"); document.getElementById("smap").scrollIntoView({behavior:"smooth", block:"center"}); } return; }
-  if(ds.savepin){ const ll = ds.savepin.split(",").map(Number); const label = (document.getElementById("pinLabel").value||"").trim() || "Pin"; PINS.push({ll, label, type:document.getElementById("pinType").value, t:now(), by:T().short}); savePins(); closeSheet(); drawPins(); toast("Pin placed. Everyone on staff sees it in the live app."); return; }
-  if(ds.delpin){ PINS.splice(Number(ds.delpin),1); savePins(); if(smap) smap.closePopup(); drawPins(); toast("Pin removed"); return; }
-  if(ds.chan){ state.chan = ds.chan; render(); return; }
-  if(ds.shareloc && isLive()){ myPos().then(pos=>liveSend(pos ? "\u{1F4CD} " + pos[0] + "," + pos[1] : "At " + POSTS[curPost()].name)); return; }
-  if(ds.shareloc){ (state.msgs[state.chan] = state.msgs[state.chan]||[]).push({by:"You", team:state.team, t:now(), txt:"Shared location: " + POSTS[nowNext().cur[3]].name, me:true, loc:true}); store.set("st.msgs",state.msgs); render(); return; }
-  if(ds.viewteam){ state.viewTeam = state.viewTeam===ds.viewteam ? null : ds.viewteam; render(); return; }
-  if(ds.dm && isLive()){ go("chat"); return; }
-  if(ds.dm){ state.chan = "ops"; go("chat"); toast("Direct messages open in Ops Desk for this demo"); return; }
-  if(ds.ack && isLive()){ const s = annAcked(); s.add(Number(ds.ack)); store.set("st.annack", [...s]); toast("Acknowledged"); render(); return; }
-  if(ds.ack){ const a = state.alerts.find(x=>x.id==ds.ack); a.ack = true; store.set("st.alerts",state.alerts); toast("Acknowledged. Ops can see you've got it."); render(); return; }
-  if(ds.compose){ openSheet("Send alert", `<div class="field"><label class="label" for="aTo">Send to</label><select id="aTo"><option>All staff</option>${Object.values(TEAMS).map(x=>`<option>${esc(x.name)}</option>`).join("")}${Object.values(POSTS).map(p=>`<option>Everyone at ${esc(p.name)}</option>`).join("")}</select></div>
-      <div class="field"><label class="label" for="aLvl">Priority</label><select id="aLvl"><option value="info">Info</option><option value="urgent">Urgent</option></select></div>
-      <div class="field"><label class="label" for="aTxt">Message</label><textarea id="aTxt" rows="3" placeholder="Where to be, when, and what to do"></textarea></div>
-      <div class="btns" style="justify-content:flex-end"><button class="btn ghost" type="button" data-close="1">Cancel</button><button class="btn" type="button" data-sendalert="1">Send</button></div>`); return; }
-  if(ds.sendalert && isLive()){ const txt = $("#aTxt").value.trim(); if(!txt){ toast("Write the alert first"); return; } SB.insert("staff", "announcements", {app:APP, title:"To " + $("#aTo").value, body:txt, priority:$("#aLvl").value==="urgent" ? "urgent" : "normal"}).then(row=>{ if(row && !LIVE.ann.some(a=>a.id===row.id)) LIVE.ann.unshift(row); closeSheet(); toast("Alert sent"); render(); }).catch(e=>toast(e.message)); return; }
-  if(ds.sendalert){ const txt = $("#aTxt").value.trim(); if(!txt){ toast("Write the alert first"); return; } state.alerts.unshift({id:Date.now(), lvl:$("#aLvl").value, t:now(), to:$("#aTo").value, txt, ack:false}); store.set("st.alerts",state.alerts); closeSheet(); toast("Alert sent"); render(); return; }
-  if(ds.ping){ pingSheet(ds.ping==="1" ? null : ds.ping); return; }
-  if(ds.sendping){ sendPing(); return; }
-  if(ds.dirs){ state.dirDraft = null; dirSheet(ds.dirs==="1" ? null : ds.dirs); return; }
-  if(ds.dropdir){ state.dirDraft = {to: $("#pTo").value, note: $("#dNote").value}; state.dropping = true; closeSheet(); if(state.tab!=="map") go("map"); toast("Tap the map where they should go"); setTimeout(()=>{ const m = document.getElementById("smap"); if(m) m.scrollIntoView({behavior:"smooth", block:"center"}); }, 150); return; }
-  if(ds.senddir){ sendDir(); return; }
-  if(ds.opendir){ openDir(ds.opendir); return; }
-  if(ds.simin){ simulateIncoming(); return; }
-  if(ds.reply){ const [id, v] = ds.reply.split("|"); const p = state.pings.find(x=>x.id==id); if(p){ p.reply = v; savePings(); } $("#pingBan").hidden = true; toast("Replied: " + v); if(state.tab==="alerts") render(); return; }
-  if(ds.signout){ signOut(); return; }
-  if(ds.gateqr){ gateQrSheet(ds.gateqr); return; }
-  if(ds.printgate){ try{ window.print(); }catch(e){} return; }
-  if(ds.close){ closeSheet(); return; }
-  if(t.id==="whoBtn"){ whoSheet(); return; }
-  if(ds.pickteam){ state.team = ds.pickteam; store.set("st.team",state.team); state.day=null; closeSheet(); toast("Now viewing as " + T().name); render(); return; }
-});
-document.addEventListener("keydown", ev=>{ if(ev.key==="Escape" && !$("#scrim").hidden) closeSheet(); if((ev.key==="Enter"||ev.key===" ") && ev.target.matches && ev.target.matches("g[data-showpost]")){ ev.preventDefault(); showPost(ev.target.dataset.showpost); } });
+document.addEventListener("keydown", ev=>{ if(ev.key==="Escape" && !$("#scrim").hidden) closeSheet(); });
 $("#scrim").addEventListener("click", ev=>{ if(ev.target.id==="scrim") closeSheet(); });
 if(!views[state.tab]) state.tab="shift";
 $("#gateForm").addEventListener("submit", signIn);
 $("#gShow").addEventListener("change", ev=>{ $("#gPass").type = ev.target.checked ? "text" : "password"; });
-$("#gForgot").addEventListener("click", ()=>{ $("#gErr").textContent = "Ask an admin or Ops to reset your password."; });
+// Password reset needs email (SMTP), which is not set up: the Ops desk resets it from the Supabase dashboard.
+$("#gForgot").addEventListener("click", ()=>{ $("#gErr").textContent = "Forgot it? Ask the Ops desk to reset your password."; });
 $("#gCreate").addEventListener("click", ()=>{ const row = $("#gNameRow"); if(row.hidden){ row.hidden = false; creating = true; $("#gSubmit").hidden = true; $("#gCreate").textContent = "Create account"; $("#gPass").autocomplete = "new-password"; $("#gName").focus(); return; } doAuth(true); });
-$("#gBack").addEventListener("click", ()=>{ $("#gate").hidden = true; $("#appRoot").hidden = false; render(); });
-if(!STAFF_LOCK && !state.session){ state.session = {email:"staff@audrainconcours.com", name:"Staff", at:Date.now()}; }
-if(STAFF_LOCK) showGate(); else enterApp();
-// A real staff session from an earlier visit goes live on its own. STAFF_LOCK=true lets nobody in without one.
-if(window.SB) SB.ready.then(async ()=>{
-  if(!(SB.ok && SB.user && !SB.user.is_anonymous)) return;
-  try{ await goLive(); if(STAFF_LOCK) enterApp(); else render(); }catch(e){ console.warn("[staff] live sign-in failed:", e.message); }
-});
+
+// ---------- Start. Demo (?demo=1): sample data, no back end. Otherwise STAFF_LOCK: a phone with a staff session and a
+// copy from an earlier visit opens LIVE from that copy at once (no waiting on the network, which may be a dead spot at
+// the gate) and syncs when the server answers; without a session, only the sign-in screen.
+if(DEMO){
+  if(D){ loadDemo(); if(!TEAMS[state.team]) state.team = "gates"; enterApp(); }
+  else showGate("The demo could not load. Reload the page.");
+} else {
+  legacyGates();
+  const snap = store.get(SNAP, null);
+  if(snap && snap.me && hasStoredSession()){ restoreSnap(snap); LIVE.cached = true; enterApp(); }
+  else showGate();
+  if(window.SB) SB.ready.then(async ()=>{
+    if(!(SB.ok && SB.user && !SB.user.is_anonymous)){
+      if(LIVE.cached && SB.ok && !hasStoredSession()) toGate("Your sign-in has expired. Sign in again.");
+      return;   // a cached start keeps running; reconnect() retries when the signal is back
+    }
+    try{ await goLive(); enterApp(); }
+    catch(e){
+      if(LIVE.cached && isNetErr(e)){ offBar(); return; }
+      console.warn("[staff] live sign-in failed:", e.message);
+      if(LIVE.cached) toGate(e.message);
+    }
+  });
+}
 })();
 </script>
 

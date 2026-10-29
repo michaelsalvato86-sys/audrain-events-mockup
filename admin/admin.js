@@ -239,7 +239,7 @@
     return function (ev) {
       if (ev) ev.preventDefault();
       if (btn) btn.disabled = true;
-      return Promise.resolve().then(fn).catch(function (e) { console.warn(e); toast(e.message || String(e)); })
+      return Promise.resolve().then(fn).catch(function (e) { if (!e.notOn) console.warn(e); toast(e.message || String(e)); })
         .then(function () { if (btn) btn.disabled = false; });
     };
   }
@@ -2017,6 +2017,845 @@
     }).then(function (r) {
       if (!r) return false;
       return rpc9("entrants", "admin_decide", { p_id: a.id, p_status: status, p_class: r.cls || null, p_note: r.note }).then(function () { toast({ accepted: "Accepted", waitlist: "Moved to the waitlist", declined: "Declined", submitted: "Decision undone - back to submitted" }[status]); return true; });
+    });
+  }
+
+  // ===================================================================================== 15. Staff (2026-10-29)
+  /* Spec: audrain-apps/docs/2027-STAFF-BUILD-2026-10-29.md section 4; the calls are its sections 1-2 (back-end file 11).
+     Roster-first join: a person can only join the staff app with an unused invite, so the invite list IS the roster
+     before the event. Roles still change only through staff.admin_set_member (07-concours-security). Until 11 is applied
+     each part shows "Not switched on yet - needs the 11 back-end file" instead of an error. */
+  var NOT_ON11 = "Not switched on yet - needs the 11 back-end file.";
+  function soft11(e) { if (isMissing(e)) { var x = new Error(NOT_ON11); x.notOn = true; x.raw = e.raw; throw x; } throw e; }
+  function rpc11(schema, fn, args) { return rpc(schema, fn, args).catch(soft11); }
+  function sel11(schema, table, build) { return sel(schema, table, build).catch(soft11); }
+  function notOn11(what) { return '<div class="notice" role="status">' + (what ? "<b>" + esc(what) + ":</b> " : "") + esc(NOT_ON11) + "</div>"; }
+  function fail11(el, what) { return function (e) { if (!e.notOn) console.warn(e); if (el) el.innerHTML = e.notOn ? notOn11(what) : errBlock(e); }; }
+  function nullIfOff(e) { if (e.notOn) return null; throw e; }
+
+  var ROLES = [["volunteer", "Volunteer"], ["staff", "Staff"], ["lead", "Lead"], ["admin", "Admin"]];
+  function roleRank(r) { return ["volunteer", "staff", "lead", "admin"].indexOf(r); }
+  function roleLabel(r) { var x = ROLES.find(function (o) { return o[0] === r; }); return x ? x[1] : r || "-"; }
+  // Used when a team has no colour yet; the same set as the staff app's sample teams.
+  var TEAM_FALLBACK = ["#2266a8", "#c2410c", "#1b6e40", "#7c3aed", "#b42318", "#0e7490", "#a16207", "#be185d"];
+  var ST = null;   // {me, override, members, teams, posts (null = 11 not applied)} - reloaded on every Staff tab
+  function loadStaffCtx() {
+    return Promise.all([
+      sel("staff", "members", function (q) { return q.eq("app", APP).order("name"); }),
+      sel("staff", "teams", function (q) { return q.eq("app", APP).order("name"); }),
+      sel11("staff", "posts", function (q) { return q.eq("app", APP).order("sort").order("code"); }).catch(nullIfOff)
+    ]).then(function (r) {
+      var members = r[0] || [], me = members.find(function (m) { return SB.user && m.user_id === SB.user.id; }) || {};
+      ST = { me: me, override: me.role === "admin" && !!me.can_override, members: members, posts: r[2],
+        teams: (r[1] || []).slice().sort(function (a, b) { return (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(b.name); }) };
+      return ST;
+    });
+  }
+  // What the signed-in admin may grant: only an override admin may invite or make admins (same rule as admin_set_member).
+  function roleCeiling() { return ST.override ? "admin" : "lead"; }
+  // A team's key is `name` (e.g. 'gates', used in members.team / shifts.team); people see `label` (11 pinned). A CSV may use any of them.
+  function findTeam(n) { var k = low(n); return k ? ST.teams.find(function (t) { return low(t.name) === k; }) || ST.teams.find(function (t) { return low(t.label) === k || low(t.short_name) === k; }) || null : null; }
+  function teamName(n) { var t = findTeam(n); return t ? t.label || t.name : n; }
+  function teamColor(n) {
+    var t = findTeam(n); if (t && /^#[0-9a-f]{6}$/i.test(t.color || "")) return t.color;
+    var i = ST.teams.indexOf(t); if (i < 0) { i = 0; String(n || "").split("").forEach(function (c) { i += c.charCodeAt(0); }); }
+    return TEAM_FALLBACK[i % TEAM_FALLBACK.length];
+  }
+  function inkOn(hex) { var n = parseInt(hex.slice(1), 16); return (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255 > 0.55 ? "#00112E" : "#ffffff"; }
+  function swatch(n) { return '<span class="tsw" aria-hidden="true" style="background:' + esc(teamColor(n)) + '"></span>'; }
+  function teamCell(n) { return n ? swatch(n) + esc(teamName(n)) : '<span class="muted">No team</span>'; }
+  function member(uid) { return ST.members.find(function (m) { return m.user_id === uid; }) || null; }
+  function who(uid) { var m = member(uid); return m ? (m.name || m.email) : (uid ? "Not on the roster" : "-"); }
+  function postById(id) { return (ST.posts || []).find(function (p) { return p.id === id; }) || null; }
+  function postByCode(c) { var k = low(c); return (ST.posts || []).find(function (p) { return low(p.code) === k; }) || null; }
+  function postLabel(id) { var p = postById(id); return p ? p.code + " - " + p.name : (id ? "Unknown post" : "-"); }
+  function fmtT(iso) { return iso ? new Date(iso).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }) : "-"; }
+  function teamOptions(selected, blank) {
+    return (blank ? '<option value="">' + esc(blank) + "</option>" : "") + ST.teams.filter(function (t) { return t.active !== false || t.name === selected; }).map(function (t) {
+      return '<option value="' + esc(t.name) + '"' + (t.name === selected ? " selected" : "") + ">" + esc(t.label || t.name) + "</option>"; }).join("");
+  }
+  function memberOptions(selected, blank, list) {
+    return (blank ? '<option value="">' + esc(blank) + "</option>" : "") + (list || ST.members).map(function (m) {
+      return '<option value="' + esc(m.user_id) + '"' + (m.user_id === selected ? " selected" : "") + ">" + esc((m.name || m.email) + " (" + roleLabel(m.role) + (m.team ? ", " + teamName(m.team) : "") + ")") + "</option>"; }).join("");
+  }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : (many || one + "s")); }
+
+  var STAFF_TABS = [["board", "Live board"], ["invites", "Invites"], ["roster", "Roster"], ["teams", "Teams"], ["posts", "Posts"], ["shifts", "Shifts"]];
+  var STAFF_VIEWS = {}, stTimer = null;
+  VIEWS.staff = function () {
+    var tab = store.get("adm.staffTab", "board");
+    main.innerHTML = '<div class="view"><div class="head"><h1>Staff</h1></div><div class="stabs" role="group" aria-label="Staff sections">' +
+      STAFF_TABS.map(function (t) { return '<button type="button" data-stab="' + t[0] + '" aria-pressed="false">' + t[1] + "</button>"; }).join("") + '</div><div id="stBody"></div></div>';
+    $$("[data-stab]").forEach(function (b) { b.addEventListener("click", function () { staffTab(b.dataset.stab); }); });
+    return staffTab(tab);
+  };
+  function staffTab(tab) {
+    if (!STAFF_VIEWS[tab]) tab = "board";
+    if (stTimer) { clearInterval(stTimer); state.timers = state.timers.filter(function (x) { return x !== stTimer; }); stTimer = null; }
+    store.set("adm.staffTab", tab);
+    $$("[data-stab]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.stab === tab); });
+    $("#stBody").innerHTML = '<p class="muted" role="status">Loading...</p>';
+    return loadStaffCtx().then(function () { return STAFF_VIEWS[tab]($("#stBody")); }).catch(function (e) { console.warn(e); $("#stBody").innerHTML = errBlock(e); });
+  }
+
+  // ------------------------------------------------------------------------------------- 15a. Invites
+  var INV_ALIAS = { email: "email", e_mail: "email", name: "name", full_name: "name", role: "role", team: "team" };
+  function readInviteCSV(rows) {
+    var head = rows.length && rows[0].some(function (c) { return /^\s*e-?mail\s*$/i.test(c); }) ? rows[0] : null, cols = { email: 0, name: 1, role: 2, team: 3 }, unused = [];
+    if (head) { cols = {}; head.forEach(function (h, i) { var k = INV_ALIAS[low(h).replace(/[\s-]+/g, "_")]; if (k && cols[k] == null) cols[k] = i; else if (low(h)) unused.push(h.trim()); }); }
+    return { unused: unused, rows: (head ? rows.slice(1) : rows).map(function (r, i) {
+      var o = { row: i + 1 }; ["email", "name", "role", "team"].forEach(function (k) { o[k] = cols[k] == null ? "" : String(r[cols[k]] || "").trim(); }); return o;
+    }) };
+  }
+  /* Each row: {row, email, name, role, team, problem, note}. A problem row is not sent; a note (already on the roster or
+     already invited) is sent and the server skips it. */
+  function resolveInvites(parsed, invited) {
+    var seen = {}, ceiling = roleCeiling(), have = {}, inv = {};
+    ST.members.forEach(function (m) { have[low(m.email)] = true; });
+    (invited || []).forEach(function (x) { if (!x.used_at) inv[low(x.email)] = true; });
+    return parsed.rows.map(function (r) {
+      var o = { row: r.row, email: r.email.toLowerCase(), name: r.name, role: low(r.role) || "volunteer", team: null, problem: "", note: "" };
+      function bad(m) { if (!o.problem) o.problem = m; }
+      if (!o.email) bad("Email is missing"); else if (!EMAIL_RE.test(o.email)) bad("Email is not valid");
+      if (o.name.length > 120) bad("Name is too long");
+      if (roleRank(o.role) < 0) bad('Unknown role "' + r.role + '" (volunteer, staff, lead or admin)');
+      else if (roleRank(o.role) > roleRank(ceiling)) bad("Only an override admin can invite " + roleLabel(o.role).toLowerCase() + "s");
+      if (r.team) { var t = findTeam(r.team); if (t) o.team = t.name; else bad('Unknown team "' + r.team + '"' + (ST.teams.length ? "" : " (no teams yet: add them under Teams)")); }
+      if (!o.problem && seen[o.email]) bad("Listed twice (row " + seen[o.email] + ")");
+      if (!o.problem) { seen[o.email] = o.row; if (have[o.email]) o.note = "Already on the roster - skipped"; else if (inv[o.email]) o.note = "Already invited - invite updated"; }
+      return o;
+    });
+  }
+  STAFF_VIEWS.invites = function (el) {
+    var parsed = null, rows = null, invites = null;
+    el.innerHTML = '<section class="panel" aria-labelledby="hInv"><h2 id="hInv">Invite people</h2>' +
+      '<p class="hint">Only invited emails can join the staff app. Each person then signs in on their phone with that email. You can invite up to <b>' + esc(roleLabel(roleCeiling()).toLowerCase()) + "</b>" +
+      (ST.override ? "." : "; inviting admins needs an admin with override access.") + "</p>" +
+      '<div class="form">' + fld("ivFile", "CSV file", "file", "", { attrs: ' accept=".csv,text/csv"', hint: "Columns email, name, role, team (a header row is fine). Role blank = volunteer." }) +
+      fld("ivPaste", "Or paste rows", "textarea", "", { hint: "Same format as the file" }) + "</div>" +
+      '<div class="btns" style="margin-top:8px"><button type="button" class="btn ghost" id="ivPrev">Preview list</button><button type="button" class="btn ghost" id="ivTpl">Download template</button></div>' +
+      '<div id="ivPreview" style="margin-top:10px"></div><p class="err" id="ivErr" role="alert"></p><div class="btns" style="margin-top:8px"><button type="button" class="btn" id="ivSend">Send invites</button></div></section>' +
+      '<section class="panel" aria-labelledby="hInvL"><div class="head"><h2 id="hInvL">Invites</h2><div class="field" style="min-width:200px"><label for="ivQ">Filter</label><input type="search" id="ivQ" placeholder="Email, name, team"></div></div><div id="ivList" style="margin-top:10px"><p class="muted">Loading...</p></div></section>';
+    function preview(text) { parsed = readInviteCSV(parseCSV(text)); rows = resolveInvites(parsed, invites); paintPreview(); }
+    function paintPreview() {
+      var ok = rows.filter(function (x) { return !x.problem; }).length, bad = rows.length - ok;
+      $("#ivPreview").innerHTML = '<p role="status"><b>' + ok + "</b> ready to invite" + (bad ? ", <b>" + bad + "</b> with problems (will be skipped)" : "") + ".</p>" +
+        (parsed.unused.length ? '<p class="hint">Columns not used: ' + esc(parsed.unused.join(", ")) + ". Known columns: email, name, role, team.</p>" : "") +
+        table([["Row", function (x) { return n0(x.row); }, 1], ["Email", function (x) { return esc(x.email || "-"); }], ["Name", function (x) { return esc(x.name || "-"); }],
+          ["Role", function (x) { return esc(roleLabel(x.role)); }], ["Team", function (x) { return x.team ? teamCell(x.team) : "-"; }],
+          ["Check", function (x) { return x.problem ? pill(x.problem, "bad wrap") : x.note ? pill(x.note, "warn wrap") : pill("OK", "ok"); }]], rows, "The list is empty.");
+      $$("#ivPreview tbody tr").forEach(function (tr, i) { if (rows[i] && rows[i].problem) tr.className = "bad"; });
+    }
+    $("#ivFile").addEventListener("change", function () {
+      var f = $("#ivFile").files[0]; if (!f) return;
+      if (f.size > 256 * 1024) { $("#ivPreview").innerHTML = errBlock("That file is too big. Invite at most 500 people at a time."); return; }
+      f.text().then(preview);
+    });
+    $("#ivPrev").addEventListener("click", function () { preview($("#ivPaste").value); });
+    $("#ivTpl").addEventListener("click", function () {
+      var t = ST.teams[0];
+      download("concours-staff-invites-template.csv", toCSV([["email", "email"], ["name", "name"], ["role", "role"], ["team", "team"]], [
+        { email: "volunteer@example.com", name: "Example Volunteer", role: "volunteer", team: t ? t.name : "Team name" },
+        { email: "lead@example.com", name: "Example Lead", role: "lead", team: t ? t.name : "Team name" }]));
+    });
+    on("ivSend", "click", function () {
+      $("#ivErr").textContent = "";
+      if (!rows) { $("#ivErr").textContent = "Upload a CSV file or paste rows, then preview the list."; return; }
+      rows = resolveInvites(parsed, invites); paintPreview();
+      var send = rows.filter(function (x) { return !x.problem; }), skipped = rows.length - send.length;
+      if (!send.length) { $("#ivErr").textContent = "No valid rows to invite."; return; }
+      if (send.length > 500) { $("#ivErr").textContent = "Invite at most 500 people at a time."; return; }
+      var by = {}; send.forEach(function (x) { by[x.role] = (by[x.role] || 0) + 1; });
+      return confirmAction({ title: "Invite " + plural(send.length, "person", "people") + "?", reason: false, confirmLabel: "Send invites",
+        message: ROLES.filter(function (r) { return by[r[0]]; }).map(function (r) { return by[r[0]] + " x " + r[1]; }).join(", ") + ". They can join the staff app with these emails." +
+          (by.admin ? "<br><b>Admins</b> can change the catalogue, comps and refunds." : "") +
+          (skipped ? '<br><span class="err">' + plural(skipped, "row") + " with problems will be skipped.</span>" : "") }).then(function (ok) {
+        if (!ok) return;
+        return rpc11("staff", "admin_invite", { p_app: APP, p_rows: send.map(function (x) { return { email: x.email, name: x.name || null, role: x.role, team: x.team }; }) }).then(function (res) {
+          // 11 pinned: {invited, refreshed, skipped, skipped_rows:[{row, email, reason}], errors:[{row, email, error}], off_domain:[email]}; row is 0-based in what was sent.
+          res = res || {};
+          var csvRow = function (r) { return send[r] ? send[r].row : "-"; };
+          var inv = Number(res.invited || 0), ref = Number(res.refreshed || 0), sk = res.skipped_rows || [], er = res.errors || [], off = res.off_domain || [];
+          toast(plural(inv, "new invite") + (ref ? ", " + ref + " updated" : "") + (sk.length ? ", " + sk.length + " skipped" : "") + (er.length ? ", " + er.length + " refused" : ""));
+          if (!sk.length && !er.length && !off.length) return;
+          return openDialog({ title: "Invites saved", focusButton: true, buttons: [{ label: "Done", value: "cancel", cls: "primary" }],
+            body: "<p>" + plural(inv, "new invite") + (ref ? " and " + plural(ref, "updated invite") : "") + " saved.</p>" +
+              (er.length ? '<h3>Refused by the server</h3>' + table([["Row", function (x) { return n0(csvRow(x.row)); }, 1], ["Email", function (x) { return esc(x.email || "-"); }], ["Why", function (x) { return pill(x.error || "Refused", "bad wrap"); }]], er, "") : "") +
+              (sk.length ? '<h3 style="margin-top:10px">Skipped</h3>' + table([["Row", function (x) { return n0(csvRow(x.row)); }, 1], ["Email", function (x) { return esc(x.email || "-"); }], ["Why", function (x) { return esc(x.reason || "Skipped"); }]], sk, "") : "") +
+              (off.length ? '<div class="notice warn" style="margin-top:10px"><b>' + plural(off.length, "address", "addresses") + " outside the staff email domains:</b> " + esc(off.join(", ")) + ". They are invited, but joining is still refused until their domain is allowed (staff.allowed_domains).</div>" : "") });
+        }).then(function () { rows = null; parsed = null; $("#ivPreview").innerHTML = ""; $("#ivPaste").value = ""; $("#ivFile").value = ""; return loadList(); });
+      });
+    });
+    function paintList() {
+      var q = low($("#ivQ").value), list = invites.filter(function (x) { return !q || low([x.email, x.name, x.team, x.role].join(" ")).indexOf(q) >= 0; });
+      var joined = invites.filter(function (x) { return x.used_at || x.joined; }).length;
+      $("#ivList").innerHTML = '<div class="grid tiles">' + tile("Invited", n0(invites.length)) + tile("Joined", n0(joined), "Signed in to the staff app") + tile("Not joined yet", n0(invites.length - joined)) + "</div>" +
+        '<p class="hint" role="status" style="margin-top:10px">' + list.length + " of " + invites.length + " invites</p>" + table([
+          ["Email", function (x) { return esc(x.email); }], ["Name", function (x) { return esc(x.name || "-"); }], ["Role", function (x) { return esc(roleLabel(x.role)); }], ["Team", function (x) { return teamCell(x.team); }],
+          ["Invited", function (x) { return fmtDT(x.invited_at) + (x.invited_by_email || x.invited_by ? '<div class="muted">by ' + esc(x.invited_by_email || who(x.invited_by)) + "</div>" : ""); }],
+          ["Status", function (x) { return x.used_at || x.joined ? pill("Joined", "ok") + (x.used_at ? '<div class="hint">' + fmtDT(x.used_at) + "</div>" : "") : pill("Not joined", "warn"); }],
+          ["", function (x) { return x.used_at || x.joined ? "" : '<button type="button" class="btn ghost sm" data-inv-rm="' + esc(x.email) + '">Revoke</button>'; }]
+        ], list, invites.length ? "No invites match." : "No invites yet.");
+      $$("[data-inv-rm]").forEach(function (b) {
+        on(b, "click", function () {
+          var em = b.dataset.invRm;
+          return confirmAction({ title: "Revoke the invite for " + em + "?", danger: true, reason: false, confirmLabel: "Revoke invite",
+            message: "<b>" + esc(em) + "</b> can no longer join the staff app. Someone already on the roster is not affected (change them under Roster)." }).then(function (ok) {
+            if (!ok) return;
+            return rpc11("staff", "admin_revoke_invite", { p_app: APP, p_email: em }).then(function (r) {
+              toast(r && r.was_used ? em + " has already joined: switch them off under Roster instead" : "Invite revoked"); return loadList();
+            });
+          });
+        });
+      });
+    }
+    $("#ivQ").addEventListener("input", function () { if (invites) paintList(); });
+    function loadList() {
+      return rpc11("staff", "admin_invites", { p_app: APP }).then(function (r) { invites = r || []; paintList(); if (rows) { rows = resolveInvites(parsed, invites); paintPreview(); } })
+        .catch(fail11($("#ivList"), "Invites"));
+    }
+    return loadList();
+  };
+
+  // ------------------------------------------------------------------------------------- 15b. Roster (roles via staff.admin_set_member)
+  STAFF_VIEWS.roster = function (el) {
+    var list = ST.members;
+    el.innerHTML = '<section class="panel" aria-labelledby="hRos"><div class="head"><h2 id="hRos">Roster</h2><div class="field" style="min-width:200px"><label for="roQ">Filter</label><input type="search" id="roQ" placeholder="Name, email, team, role"></div></div>' +
+      '<p class="hint">Everyone who has joined the staff app. Making someone an admin, or changing an admin or override access, needs an admin with override access' + (ST.override ? " (you have it)." : ".") +
+      " Nobody can change their own access. Passwords: there is no email reset yet - an admin resets a password in the Supabase dashboard (Authentication, Users, the person, Send password recovery / set a new password).</p><div id=\"roList\" style=\"margin-top:10px\"></div></section>";
+    function paint() {
+      var q = low($("#roQ").value), rows = list.filter(function (m) { return !q || low([m.name, m.email, m.team, m.role].join(" ")).indexOf(q) >= 0; });
+      $("#roList").innerHTML = table([
+        ["Person", function (m) { return esc(m.name || "-") + '<div class="muted">' + esc(m.email) + "</div>"; }], ["Role", function (m) { return esc(roleLabel(m.role)) + (m.can_override ? " " + pill("Override", "warn") : ""); }],
+        ["Team", function (m) { return teamCell(m.team); }], ["Status", function (m) { return m.active ? pill("Active", "ok") : pill("Off", "bad"); }],
+        ["", function (m) { return m.user_id === ST.me.user_id ? '<span class="hint">You</span>' : '<button type="button" class="btn ghost sm" data-mem="' + esc(m.user_id) + '">Edit</button>'; }]
+      ], rows, list.length ? "Nobody matches." : "Nobody has joined yet. Invite people first.");
+      $$("[data-mem]").forEach(function (b) { on(b, "click", function () { return editMember(member(b.dataset.mem)); }); });
+    }
+    $("#roQ").addEventListener("input", paint);
+    paint();
+  };
+  function editMember(m) {
+    var locked = m.role === "admin" && !ST.override, ceiling = roleCeiling();
+    return openDialog({
+      title: "Edit " + (m.name || m.email),
+      body: (locked ? '<div class="notice">' + esc(m.name || m.email) + " is an admin. Only an admin with override access can change an admin.</div>" : "") +
+        '<div class="form">' + fld("f_role", "Role", "select", m.role, { disabled: locked, html: ROLES.map(function (r) {
+          return '<option value="' + r[0] + '"' + (r[0] === m.role ? " selected" : "") + (roleRank(r[0]) > roleRank(ceiling) && r[0] !== m.role ? " disabled" : "") + ">" + r[1] + (roleRank(r[0]) > roleRank(ceiling) ? " (needs override)" : "") + "</option>"; }).join("") }) +
+        fld("f_team", "Team", "select", m.team || "", { disabled: locked, html: teamOptions(m.team || "", "No team") + (m.team && !findTeam(m.team) ? '<option value="' + esc(m.team) + '" selected>' + esc(m.team) + " (not a team)</option>" : "") }) +
+        fld("f_over", "Override access (apply, move and remove tickets)", "check", m.can_override, { disabled: !ST.override, hint: ST.override ? "Admins only" : "Needs an admin with override access" }) +
+        fld("f_act", "Active (can sign in to the staff app)", "check", m.active, { disabled: locked }) + "</div>",
+      buttons: locked ? [{ label: "Close", value: "cancel", cls: "ghost" }] : [{ label: "Save", value: "save" }, { label: "Cancel", value: "cancel", cls: "ghost" }],
+      validate: function (b) { if (v(b, "f_over") && v(b, "f_role") !== "admin") return "Override access is for admins only. Make the person an admin first, or untick it."; },
+      collect: function (b) { return { role: v(b, "f_role"), team: v(b, "f_team"), over: v(b, "f_over"), active: v(b, "f_act") }; }
+    }).then(function (d) {
+      if (!d) return;
+      var args = { p_app: APP, p_user_id: m.user_id, p_role: null, p_can_override: null, p_team: null, p_active: null }, changes = [];
+      if (d.role !== m.role) { args.p_role = d.role; changes.push("Role " + roleLabel(m.role) + " to <b>" + roleLabel(d.role) + "</b>"); }
+      if ((d.team || "") !== (m.team || "")) { args.p_team = d.team; changes.push("Team " + esc(m.team || "none") + " to <b>" + esc(d.team || "none") + "</b>"); }   // "" clears it
+      if (ST.override && !!d.over !== !!m.can_override) { args.p_can_override = d.over; changes.push(d.over ? "<b>Gets override access</b>" : "<b>Loses override access</b>"); }
+      if (!!d.active !== !!m.active) { args.p_active = d.active; changes.push(d.active ? "<b>Switched back on</b>" : "<b>Switched off</b> (cannot use the staff app)"); }
+      if (!changes.length) return;
+      return confirmAction({ title: "Change " + (m.name || m.email) + "?", reason: false, confirmLabel: "Save change", danger: d.active === false && m.active, message: changes.join("<br>") }).then(function (ok) {
+        if (!ok) return;
+        return rpc("staff", "admin_set_member", args).then(function () { toast("Roster updated"); return staffTab("roster"); });
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------------------------- 15c. Teams
+  STAFF_VIEWS.teams = function (el) {
+    el.innerHTML = '<section class="panel" aria-labelledby="hTeams"><div class="head"><h2 id="hTeams">Teams</h2><button type="button" class="btn" id="tmNew">New team</button></div>' +
+      '<p class="hint">Colour is used on the shift grid, the live board and the staff map. Radio channel and base post show on each person\'s phone.</p>' +
+      (ST.teams.some(function (t) { return /^SAMPLE/.test(t.notes || ""); }) ? '<div class="notice warn" style="margin-top:10px">Some teams are <b>samples</b> (notes say SAMPLE). Check names, radio channels and leads before sending invites.</div>' : "") +
+      '<div style="margin-top:10px">' + table([
+        ["Team", function (t) { return teamCell(t.name) + '<div class="hint mono">' + esc(t.name) + "</div>"; }], ["Radio", function (t) { return esc(t.radio_channel || "-"); }],
+        ["Lead", function (t) { return esc(t.lead_user_id || t.lead_user ? who(t.lead_user_id || t.lead_user) : "-"); }], ["Base post", function (t) { var p = postByCode(t.base_post); return esc(p ? p.code + " - " + p.name : t.base_post || "-"); }],
+        ["People", function (t) { return n0(ST.members.filter(function (m) { return m.team === t.name && m.active; }).length); }, 1],
+        ["Status", function (t) { return t.active === false ? pill("Off") : pill("Active", "ok"); }],
+        ["", function (t) { return '<button type="button" class="btn ghost sm" data-team="' + esc(t.name) + '">Edit</button>'; }]
+      ], ST.teams, "No teams yet. Add the teams before sending invites.") + "</div></section>";
+    on("tmNew", "click", function () { return editTeam(null); });
+    $$("[data-team]").forEach(function (b) { on(b, "click", function () { return editTeam(ST.teams.find(function (t) { return t.name === b.dataset.team; })); }); });
+  };
+  function teamKey(s) { return low(s).replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 30); }
+  function editTeam(t) {
+    var d = t || { color: TEAM_FALLBACK[ST.teams.length % TEAM_FALLBACK.length], sort: ST.teams.length + 1, active: true };
+    var leads = ST.members.filter(function (m) { return m.active && roleRank(m.role) >= roleRank("lead"); });
+    return openDialog({
+      title: t ? "Edit team " + (t.label || t.name) : "New team",
+      body: '<div class="form">' + fld("f_label", "Team name", "text", d.label || d.name, { required: true, hint: "What people see, e.g. Gates & Ticketing", attrs: ' maxlength="80"' }) +
+        fld("f_name", "Key", "text", d.name, { disabled: !!t, hint: t ? "The key links people and shifts to the team, so it cannot change" : "Short, lower case, e.g. gates. Blank = made from the name. Used in CSV files.", attrs: ' maxlength="30" spellcheck="false"' }) +
+        fld("f_short", "Short name", "text", d.short_name, { hint: "For small screens, e.g. Gates", attrs: ' maxlength="30"' }) +
+        fld("f_color", "Colour", "color", /^#[0-9a-f]{6}$/i.test(d.color || "") ? d.color : "#2266a8") + fld("f_radio", "Radio channel", "text", d.radio_channel, { hint: "e.g. Ch 3", attrs: ' maxlength="30"' }) +
+        fld("f_lead", "Lead", "select", d.lead_user_id || d.lead_user || "", { html: memberOptions(d.lead_user_id || d.lead_user || "", "No lead yet", leads), hint: "People with the lead role or above" }) +
+        fld("f_base", "Base post", "select", d.base_post || "", { html: '<option value="">None</option>' + (ST.posts || []).map(function (p) { return '<option value="' + esc(p.code) + '"' + (p.code === d.base_post ? " selected" : "") + ">" + esc(p.code + " - " + p.name) + "</option>"; }).join("") +
+          (d.base_post && !postByCode(d.base_post) ? '<option value="' + esc(d.base_post) + '" selected>' + esc(d.base_post) + "</option>" : ""), hint: "Where the team reports" }) +
+        fld("f_sort", "Sort order", "number", d.sort || 0, { attrs: ' step="1"' }) + fld("f_active", "Active", "check", d.active !== false) +
+        fld("f_notes", "Notes", "textarea", d.notes, { wide: true, attrs: ' maxlength="500"' }) + "</div>",
+      buttons: [{ label: "Save team", value: "save" }, { label: "Cancel", value: "cancel", cls: "ghost" }],
+      validate: function (b) {
+        if (!v(b, "f_label")) return "Enter the team name.";
+        if (!t) {
+          var k = v(b, "f_name") ? low(v(b, "f_name")) : teamKey(v(b, "f_label"));
+          if (!/^[a-z0-9_-]{1,30}$/.test(k)) return "The key can only have lower case letters, numbers, dashes and underscores.";
+          var dup = ST.teams.find(function (x) { return x.name === k || low(x.label) === low(v(b, "f_label")); });
+          if (dup) return "There is already a team called " + (dup.label || dup.name) + ".";
+        }
+        if (!isInt(v(b, "f_sort"), -100000)) return "Sort order must be a whole number.";
+      },
+      collect: function (b) {
+        return { name: t ? t.name : (v(b, "f_name") ? low(v(b, "f_name")) : teamKey(v(b, "f_label"))), label: v(b, "f_label"), short_name: v(b, "f_short") || null, color: v(b, "f_color"),
+          radio_channel: v(b, "f_radio") || null, lead_user_id: v(b, "f_lead") || null, base_post: v(b, "f_base") || null, sort: Number(v(b, "f_sort") || 0), active: v(b, "f_active"), notes: v(b, "f_notes") || null };
+      }
+    }).then(function (p) {
+      if (!p) return;
+      return rpc11("staff", "admin_upsert_team", { p_app: APP, p: p }).then(function () { toast("Team saved"); return staffTab("teams"); });
+    });
+  }
+
+  // ------------------------------------------------------------------------------------- 15d. Posts (list + map editor)
+  // Fort Adams, for the plot when no post has a position yet.
+  var FORT = { s: 41.4738, n: 41.4832, w: -71.3455, e: -71.3325 };
+  // A real basemap for the posts editor (2026-10-29 INTEGRATION): the staff app's vendored Leaflet (same origin, no CDN),
+  // loaded the first time the Posts tab opens. If it cannot load, the editor keeps the plain position plot.
+  var leafletP = null;
+  function loadLeaflet() {
+    if (window.L) return Promise.resolve(true);
+    if (!leafletP) leafletP = new Promise(function (res) {
+      var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "../staff/vendor/leaflet/leaflet.css"; document.head.appendChild(css);
+      var s = document.createElement("script"); s.src = "../staff/vendor/leaflet/leaflet.js";
+      s.onload = function () { res(!!window.L); }; s.onerror = function () { leafletP = null; res(false); };
+      document.head.appendChild(s);
+    });
+    return leafletP;
+  }
+  STAFF_VIEWS.posts = function (el) {
+    if (!ST.posts) { el.innerHTML = notOn11("Posts"); return; }
+    loadLeaflet();
+    var sample = ST.posts.some(function (p) { return p.sample || /^SAMPLE/.test(p.notes || ""); });
+    el.innerHTML = '<section class="panel" aria-labelledby="hPosts"><div class="head"><h2 id="hPosts">Posts</h2><button type="button" class="btn" id="psEdit">Edit posts and map</button></div>' +
+      (sample ? '<div class="notice warn" style="margin:10px 0">Some posts are <b>samples</b> (notes say SAMPLE). Replace them with the Fort Adams site plan before the event.</div>' : "") +
+      '<p class="hint">Where people stand. The code is what the shift CSV uses (e.g. maingate). Staff see posts on their map and walking time to their next post.</p><div style="margin-top:10px">' + table([
+        ["Code", function (p) { return '<span class="mono">' + esc(p.code) + "</span>"; }], ["Post", function (p) { return esc(p.name); }], ["Team", function (p) { return teamCell(p.team); }], ["Zone", function (p) { return esc(p.zone || "-"); }],
+        ["Position", function (p) { return p.lat != null && p.lng != null ? '<span class="mono">' + Number(p.lat).toFixed(5) + ", " + Number(p.lng).toFixed(5) + "</span>" : '<span class="muted">Not placed</span>'; }],
+        ["Status", function (p) { return p.active === false ? pill("Off") : pill("Active", "ok"); }], ["Notes", function (p) { return esc(p.notes || ""); }]
+      ], ST.posts, "No posts yet. Use Edit posts and map to add them.") + "</div></section>";
+    on("psEdit", "click", function () { return loadLeaflet().then(editPosts); });
+  };
+  function editPosts() {
+    var orig = {}, rows = ST.posts.map(function (p) { orig[p.id] = p; return { id: p.id, code: p.code, name: p.name, team: p.team || "", zone: p.zone || "", lat: p.lat == null ? "" : String(p.lat), lng: p.lng == null ? "" : String(p.lng), active: p.active !== false, notes: p.notes || "" }; });
+    var armed = -1, map = null;
+    function readRows(b) {
+      rows = $$("#psRows tr", b).filter(function (tr) { return $("[data-k=code]", tr); }).map(function (tr, i) {
+        var o = { id: tr.dataset.id || undefined, notes: rows[i] ? rows[i].notes : "" };
+        ["code", "name", "team", "zone", "lat", "lng"].forEach(function (k) { o[k] = $("[data-k=" + k + "]", tr).value.trim(); });
+        o.code = o.code.toLowerCase();   // 11: post codes are lower-case keys
+        o.active = $("[data-k=active]", tr).checked; return o;
+      });
+    }
+    function paint(b) {
+      $("#psRows", b).innerHTML = rows.map(function (p, i) {
+        var lab = function (k, t) { return '<label class="sr" for="ps_' + k + i + '">Post ' + (i + 1) + " " + t + "</label>"; };
+        return '<tr data-id="' + esc(p.id || "") + '"' + (i === armed ? ' class="armed"' : "") + "><td>" + lab("c", "code") + '<input id="ps_c' + i + '" data-k="code" type="text" maxlength="40" spellcheck="false" value="' + esc(p.code) + '" style="min-width:70px"></td>' +
+          "<td>" + lab("n", "name") + '<input id="ps_n' + i + '" data-k="name" type="text" maxlength="80" value="' + esc(p.name) + '" style="min-width:150px"></td>' +
+          "<td>" + lab("t", "team") + '<select id="ps_t' + i + '" data-k="team">' + teamOptions(p.team, "No team") + (p.team && !findTeam(p.team) ? '<option value="' + esc(p.team) + '" selected>' + esc(p.team) + "</option>" : "") + "</select></td>" +
+          "<td>" + lab("z", "zone") + '<input id="ps_z' + i + '" data-k="zone" type="text" maxlength="40" value="' + esc(p.zone) + '" style="min-width:90px"></td>' +
+          "<td>" + lab("a", "latitude") + '<input id="ps_a' + i + '" data-k="lat" type="text" inputmode="decimal" value="' + esc(p.lat) + '" style="min-width:100px"></td>' +
+          "<td>" + lab("o", "longitude") + '<input id="ps_o' + i + '" data-k="lng" type="text" inputmode="decimal" value="' + esc(p.lng) + '" style="min-width:100px"></td>' +
+          '<td><label class="check"><input type="checkbox" data-k="active"' + (p.active ? " checked" : "") + ' aria-label="Post ' + (i + 1) + ' active"></label></td>' +
+          '<td><div class="btns"><button type="button" class="btn ' + (i === armed ? "" : "ghost ") + 'sm" data-place="' + i + '" aria-pressed="' + (i === armed) + '">' + (i === armed ? "Click the map" : "Place") + "</button>" +
+          (p.id ? "" : '<button type="button" class="btn ghost sm" data-rm-post="' + i + '" aria-label="Remove new post ' + (i + 1) + '">Remove</button>') + "</div></td></tr>";
+      }).join("") || '<tr><td colspan="8" class="empty">No posts yet. Add one, then place it on the map.</td></tr>';
+      drawMap(b);
+    }
+    function placed() { return rows.map(function (p, i) { return { p: p, i: i }; }).filter(function (x) { return latOk(String(x.p.lat)) && lngOk(String(x.p.lng)); }); }
+    function place(b, lat, lng) { if (armed < 0) return false; readRows(b); rows[armed].lat = lat.toFixed(6); rows[armed].lng = lng.toFixed(6); armed = -1; paint(b); return true; }
+    // Same approach as the route editor: Leaflet when a page-level copy is present, else a plain position plot (no basemap).
+    function drawMap(b) {
+      var el = $("#psMap", b);
+      if (window.L) {
+        el.classList.remove("psplot");
+        if (!map) { map = L.map(el).setView([41.478, -71.339], 16); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "OpenStreetMap" }).addTo(map); map.on("click", function (e) { place(b, e.latlng.lat, e.latlng.lng); }); setTimeout(function () { if (map) map.invalidateSize(); }, 80); }
+        map.eachLayer(function (ly) { if (!(ly instanceof L.TileLayer)) map.removeLayer(ly); });
+        placed().forEach(function (x) { L.circleMarker([Number(x.p.lat), Number(x.p.lng)], { radius: 7, color: teamColor(x.p.team) }).bindTooltip(x.p.code || "").addTo(map); });
+        return;
+      }
+      var pts = placed(), bb = { s: FORT.s, n: FORT.n, w: FORT.w, e: FORT.e };
+      pts.forEach(function (x) { var la = Number(x.p.lat), lo = Number(x.p.lng); bb.s = Math.min(bb.s, la); bb.n = Math.max(bb.n, la); bb.w = Math.min(bb.w, lo); bb.e = Math.max(bb.e, lo); });
+      var padLa = (bb.n - bb.s) * 0.08, padLo = (bb.e - bb.w) * 0.08; bb.s -= padLa; bb.n += padLa; bb.w -= padLo; bb.e += padLo;
+      var W = 640, H = Math.round(W * (bb.n - bb.s) / ((bb.e - bb.w) * Math.cos(bb.s * Math.PI / 180)));
+      H = Math.max(220, Math.min(520, H));
+      var X = function (lo) { return (lo - bb.w) / (bb.e - bb.w) * W; }, Y = function (la) { return (bb.n - la) / (bb.n - bb.s) * H; }, g = "", k;
+      for (k = 1; k < 8; k++) g += '<line class="gl" x1="' + (W * k / 8).toFixed(1) + '" x2="' + (W * k / 8).toFixed(1) + '" y1="0" y2="' + H + '"/><line class="gl" y1="' + (H * k / 8).toFixed(1) + '" y2="' + (H * k / 8).toFixed(1) + '" x1="0" x2="' + W + '"/>';
+      pts.forEach(function (x) {
+        var c = teamColor(x.p.team), cx = X(Number(x.p.lng)).toFixed(1), cy = Y(Number(x.p.lat)).toFixed(1);
+        g += '<g><circle cx="' + cx + '" cy="' + cy + '" r="8" fill="' + esc(c) + '" stroke="#fff" stroke-width="2"' + (x.p.active ? "" : ' opacity=".45"') + '/><text class="tick" x="' + (+cx + 11) + '" y="' + (+cy + 5) + '">' + esc(x.p.code || "?") + "</text></g>";
+      });
+      el.classList.add("psplot");
+      el.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="Post positions, ' + pts.length + ' placed. Choose Place on a row, then click here to set its position; or type the latitude and longitude.">' +
+        '<rect width="' + W + '" height="' + H + '" class="psbg"/>' + g + "</svg>";
+      var svg = $("svg", el);
+      svg.style.cursor = armed >= 0 ? "crosshair" : "default";
+      svg.addEventListener("click", function (e) {
+        var r = svg.getBoundingClientRect(); if (!r.width) return;
+        place(b, bb.n - (e.clientY - r.top) / r.height * (bb.n - bb.s), bb.w + (e.clientX - r.left) / r.width * (bb.e - bb.w));
+      });
+    }
+    return openDialog({
+      title: "Edit posts", wide: true,
+      body: '<p class="hint">Choose <b>Place</b> on a row, then click the map to set where that post is. ' + (window.L ? "" : "No map tiles in the portal yet, so this is a position plot of the Fort Adams area (north is up); check the coordinates against the site plan. ") +
+        "Posts are never deleted: untick Active to retire one.</p>" + '<div id="psMap" class="psmap"></div>' +
+        '<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Team</th><th scope="col">Zone</th><th scope="col">Latitude</th><th scope="col">Longitude</th><th scope="col">Active</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody id="psRows"></tbody></table></div>' +
+        '<div class="btns"><button type="button" class="btn ghost sm" id="psAdd">Add post</button></div>' + fld("psPaste", "Paste posts", "textarea", "", { hint: "One per line: code, name, team, zone, latitude, longitude" }) +
+        '<div class="btns"><button type="button" class="btn ghost sm" id="psUse">Add pasted posts</button></div>',
+      buttons: [{ label: "Save posts", value: "save" }, { label: "Cancel", value: "cancel", cls: "ghost" }],
+      onOpen: function (b) {
+        paint(b);
+        b.addEventListener("click", function (e) {
+          var t = e.target.closest("button"); if (!t) return;
+          readRows(b);
+          if (t.id === "psAdd") { rows.push({ code: "", name: "", team: "", zone: "", lat: "", lng: "", active: true, notes: "" }); armed = rows.length - 1; }
+          else if (t.id === "psUse") {
+            parseCSV($("#psPaste", b).value).forEach(function (c) { if (c[0] && c[0].trim()) rows.push({ code: (c[0] || "").trim(), name: (c[1] || "").trim(), team: (findTeam(c[2]) || {}).name || (c[2] || "").trim(), zone: (c[3] || "").trim(), lat: (c[4] || "").trim(), lng: (c[5] || "").trim(), active: true, notes: "" }); });
+            $("#psPaste", b).value = "";
+          } else if (t.dataset.place) { var i = Number(t.dataset.place); armed = armed === i ? -1 : i; }
+          else if (t.dataset.rmPost) { rows.splice(Number(t.dataset.rmPost), 1); armed = -1; }
+          else return;
+          paint(b);
+        });
+      },
+      validate: function (b) {
+        readRows(b);
+        var seen = {}, i, p;
+        for (i = 0; i < rows.length; i++) {
+          p = rows[i];
+          if (!/^[a-z0-9_-]{1,40}$/.test(p.code)) return "Post " + (i + 1) + ": the code must be 1 to 40 letters, numbers, dashes or underscores.";
+          if (seen[low(p.code)] != null) return "Post " + (i + 1) + ": code " + p.code + " is used twice.";
+          seen[low(p.code)] = i;
+          if (!p.name) return "Post " + (i + 1) + " (" + p.code + ") needs a name.";
+          if ((p.lat !== "" || p.lng !== "") && !(latOk(p.lat) && lngOk(p.lng))) return "Post " + p.code + " needs a valid latitude and longitude (or leave both blank).";
+          if (p.team && !findTeam(p.team)) return "Post " + p.code + ": team " + p.team + " does not exist. Add it under Teams.";
+        }
+      },
+      collect: function () { return rows; }
+    }).then(function (list) {
+      if (!list) return;
+      var changed = list.map(function (p, i) {
+        var o = { code: p.code, name: p.name, team: p.team || null, zone: p.zone || null, lat: p.lat === "" ? null : Number(p.lat), lng: p.lng === "" ? null : Number(p.lng), active: p.active, sort: (i + 1) * 10 };
+        if (p.id) o.id = p.id;
+        return o;
+      }).filter(function (o) {
+        var x = o.id && orig[o.id]; if (!x) return true;
+        return ["code", "name", "team", "zone", "lat", "lng", "sort"].some(function (k) { return (x[k] == null ? null : x[k]) !== (o[k] == null ? null : o[k]); }) || (x.active !== false) !== o.active;
+      });
+      if (!changed.length) { toast("No changes"); return; }
+      var off = changed.filter(function (o) { return o.id && !o.active && orig[o.id].active !== false; });
+      var step = off.length ? confirmAction({ title: "Retire " + plural(off.length, "post") + "?", reason: false, danger: true, confirmLabel: "Save posts",
+        message: esc(off.map(function (o) { return o.code; }).join(", ")) + " will no longer show on the staff map. Shifts already at " + (off.length === 1 ? "that post" : "those posts") + " keep it." }) : Promise.resolve(true);
+      return step.then(function (ok) {
+        if (!ok) return;
+        return rpc11("staff", "admin_upsert_posts", { p_app: APP, p_rows: changed }).then(function (res) {
+          // 11 pinned: {upserted, errors:[{row (0-based), code, error}], posts}. Good rows are saved even when some fail.
+          var er = (res && res.errors) || [], n = res && res.upserted != null ? Number(res.upserted) : changed.length - er.length;
+          toast(plural(n, "post") + " saved" + (er.length ? ", " + er.length + " not saved" : ""));
+          return (er.length ? openDialog({ title: "Some posts were not saved", focusButton: true, buttons: [{ label: "Done", value: "cancel", cls: "primary" }],
+            body: table([["Post", function (x) { return '<span class="mono">' + esc(x.code || (changed[x.row] || {}).code || "-") + "</span>"; }], ["Why", function (x) { return pill(x.error || "Not saved", "bad wrap"); }]], er, "") }) : Promise.resolve())
+            .then(function () { return staffTab("posts"); });
+        });
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------------------------- 15e. Shifts (day grid, single edit, CSV import)
+  // A typed time: 2027-10-02 08:00, 2027-10-02T08:00 or 10/2/2027 8:00 AM, read as the browser's local time (Eastern, like the editors).
+  function parseWhen(s) {
+    s = String(s || "").trim(); var m, y, mo, d, h, mi;
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s))) { y = +m[1]; mo = +m[2]; d = +m[3]; h = +m[4]; mi = +m[5]; }
+    else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2})\s*([AaPp][Mm])?$/.exec(s))) {
+      mo = +m[1]; d = +m[2]; y = +m[3]; h = +m[4]; mi = +m[5];
+      if (m[6]) { if (h < 1 || h > 12) return null; h = (h % 12) + (/p/i.test(m[6]) ? 12 : 0); }
+    } else return null;
+    var t = new Date(y, mo - 1, d, h, mi);
+    return t.getFullYear() === y && t.getMonth() === mo - 1 && t.getDate() === d && t.getHours() === h && t.getMinutes() === mi ? t : null;
+  }
+  function splitTasks(s) { return String(s || "").split(/[;|\n]/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  var SH_ALIAS = { email: "email", e_mail: "email", team: "team", post: "post", post_code: "post", start: "start", starts: "start", starts_at: "start", end: "end", ends: "end", ends_at: "end",
+    tasks: "tasks", task: "tasks", role_note: "role_note", note: "role_note", role: "role_note" };
+  var SH_COLS = ["email", "team", "post", "start", "end", "tasks", "role_note"];
+  function readShiftCSV(rows) {
+    var head = rows.length && rows[0].some(function (c) { return /^\s*e-?mail\s*$/i.test(c); }) ? rows[0] : null, cols = { email: 0, team: 1, post: 2, start: 3, end: 4, tasks: 5, role_note: 6 }, unused = [];
+    if (head) { cols = {}; head.forEach(function (h, i) { var k = SH_ALIAS[low(h).replace(/[\s-]+/g, "_")]; if (k && cols[k] == null) cols[k] = i; else if (low(h)) unused.push(h.trim()); }); }
+    return { unused: unused, rows: (head ? rows.slice(1) : rows).map(function (r, i) {
+      var o = { row: i + 1 }; SH_COLS.forEach(function (k) { o[k] = cols[k] == null ? "" : String(r[cols[k]] || "").trim(); }); return o;
+    }) };
+  }
+  function resolveShifts(parsed) {
+    return parsed.rows.map(function (r) {
+      var o = { row: r.row, email: r.email.toLowerCase(), team: null, post: null, start: parseWhen(r.start), end: parseWhen(r.end), tasks: splitTasks(r.tasks), role_note: r.role_note, raw: r, problem: "", server: "" };
+      function bad(m) { if (!o.problem) o.problem = m; }
+      if (o.email && !EMAIL_RE.test(o.email)) bad("Email is not valid");
+      if (r.team) { var t = findTeam(r.team); if (t) o.team = t.name; else bad('Unknown team "' + r.team + '"'); }
+      if (r.post) { var p = postByCode(r.post); if (p) { o.post = p; if (!o.team && p.team) o.team = p.team; } else bad('Unknown post "' + r.post + '"'); }
+      if (!o.email && !o.team) bad("No email: an open shift needs a team (or a post with a team)");
+      if (!o.start) bad(r.start ? 'Start "' + r.start + '" is not a date and time' : "Start is missing");
+      else if (!o.end) bad(r.end ? 'End "' + r.end + '" is not a date and time' : "End is missing");
+      else if (o.end <= o.start) bad("End must be after start");
+      else if (o.end - o.start > 24 * 3600000) bad("Longer than 24 hours");
+      if (o.tasks.length > 20) bad("At most 20 tasks");
+      if (o.role_note.length > 200) bad("Role note is too long");
+      return o;
+    });
+  }
+  // A shift is for a member (user_id), for an invitee who has not joined yet (email), or open to the whole team (neither) - 11 pinned.
+  function shiftKey(s) { return s.user_id || (s.email ? "e:" + s.email : "open:" + (s.team || "")); }
+  function shiftWho(s) { return s.user_id ? who(s.user_id) : s.email ? s.email + " (invited)" : "Open shift - " + teamName(s.team || "team"); }
+  function shiftRow(x) { return { email: x.email || null, team: x.team, post_code: x.post ? x.post.code : null, starts_at: x.start.toISOString(), ends_at: x.end.toISOString(), tasks: x.tasks, role_note: x.role_note || null }; }
+  STAFF_VIEWS.shifts = function (el) {
+    var day = store.get("adm.shDay", "") || todayStr(), shifts = [], imp = null, parsed = null;
+    el.innerHTML = '<section class="panel" aria-labelledby="hShifts"><div class="head"><h2 id="hShifts">Shifts</h2><div class="btns">' +
+      '<div class="field"><label for="shDay">Day</label><input type="date" id="shDay" value="' + esc(day) + '"></div>' +
+      '<div class="field"><label for="shTeam">Team</label><select id="shTeam">' + teamOptions("", "All teams") + "</select></div>" +
+      '<button type="button" class="btn" id="shAdd" style="align-self:flex-end">Add shift</button></div></div><div id="shGrid" style="margin-top:12px"><p class="muted">Loading...</p></div></section>' +
+      '<section class="panel" aria-labelledby="hShImp"><h2 id="hShImp">Import shifts from a CSV</h2><p class="hint">Columns email, team, post, start, end, tasks (role_note optional). Post is the post code (e.g. maingate). Times are Eastern, e.g. 2027-10-02 08:00. Separate tasks with ; . ' +
+      "Blank team = the post's team, else the person's. Blank email = an open shift for the whole team. Invited people who have not joined yet can be booked by email. A row with the same person, team and start as a saved shift updates it.</p>" +
+      '<div class="form">' + fld("shFile", "CSV file", "file", "", { attrs: ' accept=".csv,text/csv"' }) + fld("shPaste", "Or paste rows", "textarea", "") + "</div>" +
+      '<div class="btns" style="margin-top:8px"><button type="button" class="btn ghost" id="shPrev">Preview</button><button type="button" class="btn ghost" id="shTpl">Download template</button><button type="button" class="btn" id="shImport">Check and import</button></div>' +
+      '<p class="err" id="shErr" role="alert" style="margin-top:8px"></p><div id="shPreview" style="margin-top:10px"></div></section>';
+    if (!ST.posts) { $("#shGrid").innerHTML = notOn11("Shifts"); }
+    function load() {
+      day = $("#shDay").value || todayStr(); store.set("adm.shDay", day);
+      return sel11("staff", "shifts", function (q) { return q.eq("app", APP).lt("starts_at", dayAfter(day)).gt("ends_at", dayStart(day)).order("starts_at"); })
+        .then(function (r) { shifts = r || []; paintGrid(); }).catch(fail11($("#shGrid"), "Shifts"));
+    }
+    function paintGrid() {
+      var tf = $("#shTeam").value, list = shifts.filter(function (s) { return !tf || s.team === tf; });
+      var d0 = new Date(day + "T00:00").getTime(), hr = function (iso) { return Math.max(0, Math.min(24, (new Date(iso).getTime() - d0) / 3600000)); };
+      var lo = 24, hi = 0;
+      list.forEach(function (s) { lo = Math.min(lo, Math.floor(hr(s.starts_at))); hi = Math.max(hi, Math.ceil(hr(s.ends_at))); });
+      if (!list.length) { lo = 6; hi = 20; } if (hi - lo < 6) { hi = Math.min(24, lo + 6); lo = Math.max(0, hi - 6); }
+      var people = {}, order = [];
+      list.forEach(function (s) { var k = shiftKey(s); if (!people[k]) { people[k] = []; order.push(k); } people[k].push(s); });
+      var tOf = function (k) { var s = people[k][0]; return s.team || (member(s.user_id) || {}).team || "~"; };
+      order.sort(function (a, b) { return tOf(a).localeCompare(tOf(b)) || (people[a][0].user_id ? 0 : 1) - (people[b][0].user_id ? 0 : 1) || shiftWho(people[a][0]).localeCompare(shiftWho(people[b][0])); });
+      var span = hi - lo, ticks = "", h;
+      for (h = lo; h <= hi; h++) ticks += '<span style="left:' + (100 * (h - lo) / span).toFixed(3) + '%">' + (h % 12 || 12) + (h < 12 || h === 24 ? "a" : "p") + "</span>";
+      var grid = '<div class="sgwrap" tabindex="0" aria-label="Shift grid, scrolls sideways"><div class="sg" style="--cols:' + span + '"><div class="sgrow sghead" aria-hidden="true"><div class="sgname">Person</div><div class="sgtrack">' + ticks + "</div></div>" +
+        (order.length ? order.map(function (k) {
+          var s0 = people[k][0], team = s0.team || (member(s0.user_id) || {}).team;
+          return '<div class="sgrow' + (s0.user_id ? "" : " sgopen") + '"><div class="sgname">' + swatch(team) + esc(shiftWho(s0)) + '<div class="hint">' + esc(team ? teamName(team) : "No team") + '</div></div><div class="sgtrack">' + people[k].map(function (s) {
+            var a = hr(s.starts_at), z = hr(s.ends_at), c = teamColor(s.team || team), p = postById(s.post_id);
+            return '<button type="button" class="sgbar" data-shift="' + esc(s.id) + '" style="left:' + (100 * (a - lo) / span).toFixed(3) + "%;width:" + Math.max(1.5, 100 * (z - a) / span).toFixed(3) + "%;background:" + esc(c) + ";color:" + inkOn(c) +
+              '" aria-label="' + esc(shiftWho(s) + ", " + fmtT(s.starts_at) + " to " + fmtT(s.ends_at) + (p ? " at " + p.name : "") + ". Edit") + '">' + esc(p ? p.code : teamName(s.team || "")) + "</button>";
+          }).join("") + "</div></div>";
+        }).join("") : '<p class="empty">No shifts on this day' + (tf ? " for " + esc(teamName(tf)) : "") + ".</p>") + "</div></div>";
+      var teams = []; list.forEach(function (s) { var t = s.team || (member(s.user_id) || {}).team; if (t && teams.indexOf(t) < 0) teams.push(t); });
+      $("#shGrid").innerHTML = '<p class="hint" role="status">' + plural(list.length, "shift") + " in " + plural(order.length, "row") + " on " + esc(fmtDay(day, { weekday: "long", year: "numeric" })) + ".</p>" + grid +
+        (teams.length ? '<div class="legend">' + teams.map(function (t) { return "<span>" + swatch(t) + esc(teamName(t)) + "</span>"; }).join("") + "</div>" : "") +
+        tableView("Show as a table", table([["Person", function (s) { return esc(shiftWho(s)); }], ["Team", function (s) { return teamCell(s.team); }], ["Post", function (s) { return esc(postLabel(s.post_id)); }],
+          ["Start", function (s) { return fmtT(s.starts_at); }], ["End", function (s) { return fmtT(s.ends_at); }], ["Tasks", function (s) { return esc((s.tasks || []).join("; ") || "-"); }],
+          ["", function (s) { return '<button type="button" class="btn ghost sm" data-shift="' + esc(s.id) + '">Edit</button>'; }]], list, ""));
+      $$("[data-shift]", $("#shGrid")).forEach(function (b) { on(b, "click", function () { return editShift(shifts.find(function (s) { return s.id === b.dataset.shift; }), day).then(function (saved) { if (saved) return load(); }); }); });
+    }
+    $("#shDay").addEventListener("change", load);
+    $("#shTeam").addEventListener("change", paintGrid);
+    on("shAdd", "click", function () { return editShift(null, $("#shDay").value || todayStr()).then(function (saved) { if (saved) return load(); }); });
+    function preview(text) { parsed = readShiftCSV(parseCSV(text)); imp = resolveShifts(parsed); paintImport(); }
+    function paintImport(phase) {
+      var bad = imp.filter(function (x) { return x.problem || x.server; }).length, saved = imp.filter(function (x) { return x.saved; }).length;
+      $("#shPreview").innerHTML = '<p role="status">' + (phase === "saved" ? "<b>" + saved + "</b> saved" + (bad ? ", <b>" + bad + "</b> not saved (see Check)" : "") + "." :
+        "<b>" + (imp.length - bad) + "</b> ready to import" + (bad ? ", <b>" + bad + "</b> with problems (will be skipped)" : "") + "." + (phase === "checked" ? " Checked with the server." : "")) + "</p>" +
+        (parsed.unused.length ? '<p class="hint">Columns not used: ' + esc(parsed.unused.join(", ")) + ". Known columns: " + SH_COLS.join(", ") + ".</p>" : "") +
+        (phase && bad ? '<div class="btns" style="margin-bottom:8px"><button type="button" class="btn ghost sm" id="shBadCsv">Download rows ' + (phase === "saved" ? "not saved" : "with problems") + "</button></div>" : "") +
+        table([["Row", function (x) { return n0(x.row); }, 1], ["Email", function (x) { return esc(x.email || "Open shift"); }], ["Team", function (x) { return x.team ? teamCell(x.team) : "-"; }], ["Post", function (x) { return esc(x.post ? x.post.code : x.raw.post || "-"); }],
+          ["Start", function (x) { return x.start ? esc(fmtDT(x.start.toISOString())) : esc(x.raw.start || "-"); }], ["End", function (x) { return x.end ? esc(fmtT(x.end.toISOString())) : esc(x.raw.end || "-"); }],
+          ["Tasks", function (x) { return esc(x.tasks.join("; ") || "-"); }],
+          ["Check", function (x) { return x.problem ? pill(x.problem, "bad wrap") : x.server ? pill("Server: " + x.server, "bad wrap") : x.saved ? pill("Saved", "ok") : pill("OK", "ok"); }]], imp, "The list is empty.");
+      $$("#shPreview tbody tr").forEach(function (tr, i) { if (imp[i] && (imp[i].problem || imp[i].server)) tr.className = "bad"; });
+      var bc = $("#shBadCsv"); if (bc) bc.addEventListener("click", function () {
+        download("concours-shifts-not-saved-" + todayStr() + ".csv", toCSV(SH_COLS.map(function (k) { return [k, k]; }).concat([["problem", "problem"]]),
+          imp.filter(function (x) { return x.problem || x.server; }).map(function (x) { return Object.assign({}, x.raw, { problem: x.problem || x.server }); })));
+      });
+    }
+    $("#shFile").addEventListener("change", function () {
+      var f = $("#shFile").files[0]; if (!f) return;
+      if (f.size > 1024 * 1024) { $("#shPreview").innerHTML = errBlock("That file is too big. Import at most 2,000 shifts at a time."); return; }
+      f.text().then(preview);
+    });
+    $("#shPrev").addEventListener("click", function () { preview($("#shPaste").value); });
+    $("#shTpl").addEventListener("click", function () {
+      var p = (ST.posts || [])[0], t = ST.teams[0];
+      download("concours-shifts-template.csv", toCSV(SH_COLS.map(function (k) { return [k, k]; }), [
+        { email: "volunteer@example.com", team: t ? t.name : "team", post: p ? p.code : "maingate", start: "2027-10-02 07:30", end: "2027-10-02 12:00", tasks: "Scan tickets; Hand out maps", role_note: "" },
+        { email: "lead@example.com", team: "", post: p ? p.code : "maingate", start: "10/2/2027 12:00 PM", end: "10/2/2027 5:00 PM", tasks: "Run the lane", role_note: "Lane lead" },
+        { email: "", team: t ? t.name : "team", post: "", start: "2027-10-02 16:00", end: "2027-10-02 19:00", tasks: "Open shift: anyone on the team", role_note: "" }]));
+    });
+    /* Two calls: a dry run first (p_dry_run = true saves nothing and returns the server's error rows), then the real one after
+       the confirm. errors[].row is the 0-based index in what was sent. */
+    on("shImport", "click", function () {
+      $("#shErr").textContent = "";
+      if (!imp) { $("#shErr").textContent = "Upload a CSV file or paste rows, then preview."; return; }
+      imp = resolveShifts(parsed); paintImport();
+      var send = imp.filter(function (x) { return !x.problem; });
+      if (!send.length) { $("#shErr").textContent = "No valid rows to import."; return; }
+      if (send.length > 2000) { $("#shErr").textContent = "Import at most 2,000 shifts at a time."; return; }
+      return rpc11("staff", "admin_upsert_shifts", { p_app: APP, p_rows: send.map(shiftRow), p_dry_run: true }).then(function (dry) {
+        ((dry && dry.errors) || []).forEach(function (e) { var x = send[e.row]; if (x) x.server = e.error || e.message || "Not saved"; });
+        paintImport("checked");
+        var good = send.filter(function (x) { return !x.server; });
+        if (!good.length) { $("#shErr").textContent = "The server refused every row. See Check below."; return; }
+        var days = good.map(function (x) { return x.start.getTime(); }).sort(function (a, b) { return a - b; }), skip = imp.length - good.length;
+        return confirmAction({ title: "Import " + plural(good.length, "shift") + "?", reason: false, confirmLabel: "Import shifts",
+          message: plural(good.length, "shift") + " from " + esc(fmtDT(new Date(days[0]).toISOString())) + " to " + esc(fmtDT(new Date(days[days.length - 1]).toISOString())) +
+            (dry && dry.inserted != null ? ": " + n0(dry.inserted) + " new, " + n0(dry.updated) + " updating a saved shift" : "") + "." +
+            (skip ? '<br><span class="err">' + plural(skip, "row") + " with problems will be skipped (see Check).</span>" : "") }).then(function (ok) {
+          if (!ok) return;
+          return rpc11("staff", "admin_upsert_shifts", { p_app: APP, p_rows: good.map(shiftRow) }).then(function (res) {
+            ((res && res.errors) || []).forEach(function (e) { var x = good[e.row]; if (x) x.server = e.error || e.message || "Not saved"; });
+            good.forEach(function (x) { if (!x.server) x.saved = true; });
+            var n = good.filter(function (x) { return x.saved; }).length;
+            toast(plural(n, "shift") + " saved" + (imp.length - n ? ", " + (imp.length - n) + " not saved" : ""));
+            paintImport("saved");
+            return load();
+          });
+        });
+      });
+    });
+    return ST.posts ? load() : null;
+  };
+  function editShift(s, day) {
+    var d = s || { starts_at: new Date(day + "T08:00").toISOString(), ends_at: new Date(day + "T12:00").toISOString(), tasks: [] };
+    var cur = d.user_id || (d.email ? "e:" + d.email : s ? "open" : "");
+    var people = '<option value="">Choose a person</option><option value="open"' + (cur === "open" ? " selected" : "") + ">Open shift - anyone on the team</option>" +
+      (d.email ? '<option value="e:' + esc(d.email) + '" selected>' + esc(d.email) + " (invited, not joined)</option>" : "") +
+      memberOptions(d.user_id || "", "", ST.members.filter(function (m) { return m.active || m.user_id === d.user_id; }));
+    return openDialog({
+      title: s ? "Edit shift - " + shiftWho(s) : "Add shift", wide: true,
+      body: '<div class="form">' + fld("f_who", "Person", "select", cur, { html: people, required: true, wide: true, hint: "People on the roster. To book someone invited but not joined yet, use the CSV import with their email." }) +
+        fld("f_team", "Team", "select", d.team || "", { html: teamOptions(d.team || "", "The person's team") }) +
+        fld("f_post", "Post", "select", d.post_id || "", { html: '<option value="">No post</option>' + (ST.posts || []).filter(function (p) { return p.active !== false || p.id === d.post_id; }).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === d.post_id ? " selected" : "") + ">" + esc(p.code + " - " + p.name) + "</option>"; }).join("") }) +
+        fld("f_start", "Starts", "datetime-local", toLocalInput(d.starts_at), { required: true }) + fld("f_end", "Ends", "datetime-local", toLocalInput(d.ends_at), { required: true }) +
+        fld("f_note", "Role note", "text", d.role_note, { hint: "e.g. Lane lead", attrs: ' maxlength="200"' }) +
+        fld("f_tasks", "Tasks", "textarea", (d.tasks || []).join("\n"), { wide: true, hint: "One per line" }) + "</div>",
+      buttons: [{ label: "Save shift", value: "save" }].concat(s ? [{ label: "Delete shift", value: "delete", cls: "danger" }] : []).concat([{ label: "Cancel", value: "cancel", cls: "ghost" }]),
+      validate: function (b, val) {
+        if (val === "delete") return;
+        var w = v(b, "f_who"), p = postById(v(b, "f_post"));
+        if (!w) return "Choose a person, or Open shift.";
+        if (w === "open" && !v(b, "f_team") && !(p && p.team)) return "An open shift needs a team.";
+        var a = v(b, "f_start"), z = v(b, "f_end"); if (!a || !z) return "Enter the start and end.";
+        if (new Date(z) <= new Date(a)) return "The end must be after the start.";
+        if (new Date(z) - new Date(a) > 24 * 3600000) return "A shift can be at most 24 hours.";
+        if (splitTasks(v(b, "f_tasks")).length > 20) return "At most 20 tasks.";
+      },
+      collect: function (b, val) {
+        if (val === "delete") return { _delete: true };
+        var w = v(b, "f_who"), pid = v(b, "f_post") || null, p = postById(pid), m = member(w) || {};
+        return { user_id: w === "open" || /^e:/.test(w) ? null : w, email: /^e:/.test(w) ? w.slice(2) : null, team: v(b, "f_team") || (p && p.team) || m.team || null, post_id: pid,
+          starts_at: fromLocalInput(v(b, "f_start")), ends_at: fromLocalInput(v(b, "f_end")), role_note: v(b, "f_note") || null, tasks: splitTasks(v(b, "f_tasks")) };
+      }
+    }).then(function (row) {
+      if (!row) return false;
+      var step = row._delete ? confirmAction({ title: "Delete this shift?", reason: false, danger: true, confirmLabel: "Delete shift",
+        message: esc(shiftWho(s)) + ", " + esc(fmtDT(s.starts_at)) + " to " + esc(fmtT(s.ends_at)) + (s.post_id ? " at " + esc(postLabel(s.post_id)) : "") + ". It disappears from their phone." }) : Promise.resolve(true);
+      return step.then(function (ok) {
+        if (!ok) return false;
+        if (s) row.id = s.id;
+        return rpc11("staff", "admin_upsert_shifts", { p_app: APP, p_rows: [row] }).then(function (res) {
+          var e = res && res.errors && res.errors[0]; if (e) throw new Error(e.error || e.message || "The shift was not saved");
+          toast(row._delete ? "Shift deleted" : "Shift saved"); return true;
+        });
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------------------------- 15f. Live board (polls every 20 s)
+  /* The portal has no realtime subscriptions, so the board polls: staff.checkin_board (latest check-in per person),
+     shifts running now, staff.incidents_feed, the newest alerts (staff.announcements) and staff.alert_status for each. */
+  var INC_KINDS = { lost_found: "Lost and found", medical: "Medical", security: "Security", guest: "Guest", facilities: "Facilities", other: "Other" };
+  function incPill(s) { return pill(s || "open", { open: "bad", assigned: "warn", closed: "ok" }[s] || ""); }
+  // Lost and found fields are columns in 11 (item, found_at_post, returned_to); a details jsonb with the same keys also works.
+  function lf(i, k) { var d = i.details && typeof i.details === "object" ? i.details : {}; return i[k] != null ? i[k] : d[k]; }
+  function incText(i) { return typeof i.details === "string" ? i.details : (i.details && i.details.text) || ""; }
+  function incWhere(i) { return i.post_id ? (i.post_code && i.post_name ? i.post_code + " - " + i.post_name : postLabel(i.post_id)) : i.lat != null ? Number(i.lat).toFixed(5) + ", " + Number(i.lng).toFixed(5) : "-"; }
+  function incTitle(i) { return lf(i, "item") || i.title || INC_KINDS[i.kind] || "incident"; }
+  STAFF_VIEWS.board = function (el) {
+    var openAlerts = {}, incFilter = store.get("adm.incF", "active"), data = {};
+    el.innerHTML = '<p class="hint" id="lbAsOf" role="status">Loading...</p>' +
+      '<section aria-labelledby="hLbT"><h2 id="hLbT" class="sr">Now</h2><div id="lbTiles" class="grid tiles"></div></section>' +
+      '<section class="panel" aria-labelledby="hLbIn"><h2 id="hLbIn">Checked in, by team</h2><div id="lbIn"></div></section>' +
+      '<section class="panel" aria-labelledby="hLbInc"><div class="head"><h2 id="hLbInc">Incidents</h2><div class="segmented" role="group" aria-label="Show incidents"><button type="button" data-incf="active" aria-pressed="' + (incFilter === "active") + '">Open</button><button type="button" data-incf="all" aria-pressed="' + (incFilter === "all") + '">All</button></div></div><div id="lbInc" style="margin-top:10px"></div></section>' +
+      '<section class="panel" aria-labelledby="hLbAl"><h2 id="hLbAl">Alerts</h2><p class="hint">Who has and has not acknowledged each alert sent to staff phones.</p><div id="lbAl"></div></section>' +
+      '<section class="panel" aria-labelledby="hLbLf"><div class="head"><h2 id="hLbLf">Lost and found</h2><button type="button" class="btn ghost" id="lfNew">Log a found item</button></div><div id="lbLf" style="margin-top:10px"></div></section>';
+    $$("[data-incf]", el).forEach(function (b) { b.addEventListener("click", function () { incFilter = b.dataset.incf; store.set("adm.incF", incFilter); $$("[data-incf]", el).forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.incf === incFilter); }); paintIncidents(); }); });
+    on("lfNew", "click", function () { return logFound().then(refresh); });
+    function load() {
+      var now = new Date().toISOString();
+      return Promise.all([
+        rpc11("staff", "checkin_board", { p_app: APP }).then(function (r) { data.checkins = r || []; }, function (e) { data.checkins = e; }),
+        sel11("staff", "shifts", function (q) { return q.eq("app", APP).lte("starts_at", now).gt("ends_at", now); }).then(function (r) { data.now = r || []; }, function (e) { data.now = e; }),
+        rpc11("staff", "incidents_feed", { p_app: APP, p_limit: 500 }).then(function (r) { data.incidents = r || []; }, function (e) { data.incidents = e; }),
+        sel("staff", "announcements", function (q) { return q.eq("app", APP).order("created_at", { ascending: false }).limit(12); }).then(function (r) {
+          data.alerts = r || [];
+          // Ack lists for the 8 newest; older ones load when asked.
+          return Promise.all(data.alerts.slice(0, 8).map(function (a) { return rpc11("staff", "alert_status", { p_alert_id: a.id }).then(function (s) { a._st = s || {}; }, function (e) { a._st = e; }); }));
+        }, function (e) { data.alerts = e; })
+      ]).then(paint);
+    }
+    function paint() {
+      $("#lbAsOf").textContent = "Updated " + fmtT(new Date().toISOString()) + " - refreshes every 20 seconds.";
+      paintIn(); paintIncidents(); paintAlerts(); paintLost();
+    }
+    function paintIn() {
+      var c = data.checkins;
+      if (c instanceof Error) { fail11($("#lbIn"), "Check-ins")(c); $("#lbTiles").innerHTML = ""; return; }
+      // checkin_board is the latest check-in per person ever; the board counts today's (Eastern) only.
+      var since = new Date(dayStart(todayStr())).getTime(), last = {};
+      c.forEach(function (x) { if (new Date(x.at).getTime() >= since && (!last[x.user_id] || x.at > last[x.user_id].at)) last[x.user_id] = x; });
+      var onPost = [], brk = [], out = [];
+      Object.keys(last).forEach(function (uid) { var x = last[uid]; (x.kind === "in" ? onPost : x.kind === "break" ? brk : out).push(x); });
+      var missing = Array.isArray(data.now) ? data.now.filter(function (s) { var x = s.user_id && last[s.user_id]; return s.user_id && (!x || x.kind === "out"); }) : [];
+      var incOpen = Array.isArray(data.incidents) ? data.incidents.filter(function (i) { return i.status !== "closed" && i.kind !== "lost_found"; }).length : null;
+      $("#lbTiles").innerHTML = tile("On post", n0(onPost.length), "Checked in now") + tile("On break", n0(brk.length)) + tile("Checked out", n0(out.length), "Today") +
+        tile("Due, not checked in", Array.isArray(data.now) ? n0(missing.length) : "-", "Shift running now") + tile("Open incidents", incOpen == null ? "-" : n0(incOpen));
+      var teams = {}, names = [];
+      onPost.concat(brk).forEach(function (x) {
+        var p = postById(x.post_id), t = x.team || (member(x.user_id) || {}).team || (p && p.team) || "No team";
+        if (!teams[t]) { teams[t] = []; names.push(t); } teams[t].push(x);
+      });
+      names.sort(function (a, b) { var ia = ST.teams.indexOf(findTeam(a)), ib = ST.teams.indexOf(findTeam(b)); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b); });
+      $("#lbIn").innerHTML = (names.length ? '<div class="grid two">' + names.map(function (t) {
+        return '<div class="lbteam"><h3>' + swatch(t) + esc(teamName(t)) + ' <span class="muted">(' + teams[t].length + ")</span></h3>" + table([
+          ["Person", function (x) { return esc(x.name || who(x.user_id)); }],
+          ["Where", function (x) { return esc(x.post_id ? (x.post_code && x.post_name ? x.post_code + " - " + x.post_name : postLabel(x.post_id)) : x.lat != null ? "Location shared" : "-"); }],
+          ["Status", function (x) { return x.kind === "break" ? pill("Break", "warn") : pill("On post", "ok"); }], ["Since", function (x) { return fmtT(x.at); }]], teams[t], "") + "</div>";
+      }).join("") + "</div>" : '<p class="empty">Nobody is checked in right now.</p>') +
+        (missing.length ? '<h3 style="margin:14px 0 6px">Due now, not checked in</h3>' + table([["Person", function (s) { return esc(shiftWho(s)); }], ["Team", function (s) { return teamCell(s.team); }],
+          ["Post", function (s) { return esc(postLabel(s.post_id)); }], ["Shift", function (s) { return fmtT(s.starts_at) + " to " + fmtT(s.ends_at); }]], missing, "") : "");
+    }
+    function paintIncidents() {
+      var list = data.incidents;
+      if (!list) return;
+      if (list instanceof Error) return fail11($("#lbInc"), "Incidents")(list);
+      var rows = list.filter(function (i) { return i.kind !== "lost_found" && (incFilter === "all" || i.status !== "closed"); });
+      $("#lbInc").innerHTML = table([
+        ["Reported", function (i) { return fmtT(i.created_at) + '<div class="muted">' + esc(i.reported_by_name || who(i.reported_by)) + "</div>"; }], ["Kind", function (i) { return pill(INC_KINDS[i.kind] || i.kind); }],
+        ["What", function (i) { return "<b>" + esc(i.title || "-") + "</b>" + (incText(i) ? '<div class="hint">' + esc(incText(i)) + "</div>" : ""); }],
+        ["Where", function (i) { return esc(incWhere(i)); }], ["Assigned", function (i) { return esc(i.assigned_to ? i.assigned_to_name || who(i.assigned_to) : "-"); }], ["Status", function (i) { return incPill(i.status); }],
+        ["", function (i) { return '<div class="btns">' + (i.status !== "closed" ? '<button type="button" class="btn ghost sm" data-inc-as="' + esc(i.id) + '">Assign</button>' : "") +
+          '<button type="button" class="btn ghost sm" data-inc-nt="' + esc(i.id) + '">Notes' + (i.notes_count ? " (" + n0(i.notes_count) + ")" : "") + "</button>" + (i.status !== "closed" ? '<button type="button" class="btn sm" data-inc-cl="' + esc(i.id) + '">Close</button>' : "") + "</div>"; }]
+      ], rows, incFilter === "all" ? "No incidents reported." : "No open incidents.");
+      bindInc($("#lbInc"));
+    }
+    function paintLost() {
+      var list = data.incidents;
+      if (!list) return;
+      if (list instanceof Error) { $("#lfNew").hidden = true; return fail11($("#lbLf"), "Lost and found")(list); }
+      var rows = list.filter(function (i) { return i.kind === "lost_found"; });
+      $("#lbLf").innerHTML = table([
+        ["Logged", function (i) { return fmtDT(i.created_at) + '<div class="muted">' + esc(i.reported_by_name || who(i.reported_by)) + "</div>"; }], ["Item", function (i) { return "<b>" + esc(lf(i, "item") || i.title || "-") + "</b>" + (incText(i) ? '<div class="hint">' + esc(incText(i)) + "</div>" : ""); }],
+        ["Found at", function (i) { var fp = lf(i, "found_at_post"); return esc(fp ? (i.found_at_post_code ? i.found_at_post_code : postById(fp) ? postLabel(fp) : fp) : i.post_id ? incWhere(i) : "-"); }],
+        ["Status", function (i) { return lf(i, "returned_to") ? pill("Returned", "ok") : incPill(i.status); }], ["Returned to", function (i) { return esc(lf(i, "returned_to") || "-"); }],
+        ["", function (i) { return '<div class="btns">' + (i.status !== "closed" ? '<button type="button" class="btn sm" data-lf-ret="' + esc(i.id) + '">Returned</button>' : "") + '<button type="button" class="btn ghost sm" data-inc-nt="' + esc(i.id) + '">Notes</button></div>'; }]
+      ], rows, "Nothing logged yet. Staff log found items from their phones, or use Log a found item.");
+      bindInc($("#lbLf"));
+    }
+    function inc(id) { return (data.incidents || []).find(function (i) { return String(i.id) === String(id); }); }
+    function bindInc(root) {
+      $$("[data-inc-as]", root).forEach(function (b) { on(b, "click", function () { return assignIncident(inc(b.dataset.incAs)).then(refresh); }); });
+      $$("[data-inc-cl]", root).forEach(function (b) { on(b, "click", function () { return closeIncident(inc(b.dataset.incCl)).then(refresh); }); });
+      $$("[data-inc-nt]", root).forEach(function (b) { on(b, "click", function () { return incidentNotes(inc(b.dataset.incNt)).then(refresh); }); });
+      $$("[data-lf-ret]", root).forEach(function (b) { on(b, "click", function () { return returnItem(inc(b.dataset.lfRet)).then(refresh); }); });
+    }
+    // alert_status (11 pinned): {targeted, acked (count), pending_count, acked_list:[{user_id, name, team, at}], pending:[{user_id, name, team}]}
+    function paintAlerts() {
+      var list = data.alerts;
+      if (list instanceof Error) return fail11($("#lbAl"), "Alerts")(list);
+      $$("#lbAl details[open]").forEach(function (d) { openAlerts[d.dataset.al] = true; });
+      $$("#lbAl details:not([open])").forEach(function (d) { delete openAlerts[d.dataset.al]; });
+      $("#lbAl").innerHTML = list.length ? list.map(function (a) {
+        var s = a._st, ok = s && !(s instanceof Error), target = [a.target_team ? "Team " + teamName(a.target_team) : "", a.target_post ? "Post " + postLabel(a.target_post) : "", a.target_role ? roleLabel(a.target_role) + "s and up" : ""].filter(Boolean).join(", ") || "Everyone";
+        var ackList = ok ? s.acked_list || (Array.isArray(s.acked) ? s.acked : []) : [], pend = ok ? s.pending || [] : [];
+        var nAck = ok ? (typeof s.acked === "number" ? s.acked : ackList.length) : 0, total = ok ? (s.targeted != null ? Number(s.targeted) : s.total != null ? Number(s.total) : nAck + (s.pending_count != null ? Number(s.pending_count) : pend.length)) : 0;
+        var ackBody = !s ? '<button type="button" class="btn ghost sm" data-al-load="' + esc(a.id) + '">Show acknowledgements</button>' : !ok ? (s.notOn ? '<span class="hint">Acknowledgements: ' + esc(NOT_ON11) + "</span>" : '<span class="err">' + esc(s.message) + "</span>") :
+          '<details data-al="' + esc(a.id) + '"' + (openAlerts[a.id] ? " open" : "") + '><summary><span class="meter" aria-hidden="true"><i style="width:' + (total ? Math.round(100 * nAck / total) : 0) + '%"></i></span>' + n0(nAck) + " of " + n0(total) + " acknowledged</summary>" +
+          '<div class="grid two" style="margin-top:8px"><div><h3>Acknowledged</h3>' + (ackList.length ? '<ul class="plain">' + ackList.map(function (x) { return "<li>" + esc(x.name || who(x.user_id)) + ' <span class="hint">' + fmtT(x.at) + "</span></li>"; }).join("") + "</ul>" : '<p class="muted">Nobody yet.</p>') + "</div>" +
+          "<div><h3>Not yet</h3>" + (pend.length ? '<ul class="plain">' + pend.map(function (x) { return "<li>" + esc(x.name || who(x.user_id)) + (x.team ? ' <span class="hint">' + esc(teamName(x.team)) + "</span>" : "") + "</li>"; }).join("") + "</ul>" : '<p class="muted">Everyone has acknowledged.</p>') + "</div></div></details>";
+        return '<div class="lbalert"><div><b>' + esc(a.title) + "</b> " + (a.priority === "urgent" ? pill("Urgent", "bad") : "") + '<div class="muted">' + fmtT(a.created_at) + " - " + esc(target) + " - from " + esc(who(a.created_by)) + "</div>" +
+          (a.body ? "<div>" + esc(a.body) + "</div>" : "") + "</div>" + ackBody + "</div>";
+      }).join("") : '<p class="empty">No alerts sent yet.</p>';
+      $$("[data-al-load]").forEach(function (b) { on(b, "click", function () { var a = list.find(function (x) { return String(x.id) === b.dataset.alLoad; }); return rpc11("staff", "alert_status", { p_alert_id: a.id }).then(function (s) { a._st = s || {}; openAlerts[a.id] = true; }, function (e) { a._st = e; }).then(paintAlerts); }); });
+    }
+    function refresh() { return load().catch(function (e) { console.warn(e); }); }
+    stTimer = setInterval(function () { if (!dlg.open) refresh(); }, 20000);
+    state.timers.push(stTimer);
+    return load();
+  };
+  // update_incident (11 pinned): null arguments leave that part as it is; the server writes the status / assign / return notes itself.
+  function updateIncident(i, args) { return rpc11("staff", "update_incident", Object.assign({ p_id: i.id, p_status: null, p_assigned_to: null, p_note: null }, args)); }
+  function assignIncident(i) {
+    var people = ST.members.filter(function (m) { return m.active; }).sort(function (a, b) { return roleRank(b.role) - roleRank(a.role) || String(a.name || a.email).localeCompare(b.name || b.email); });
+    return openDialog({
+      title: "Assign: " + incTitle(i),
+      body: '<div class="form">' + fld("f_to", "Assign to", "select", i.assigned_to || "", { html: memberOptions(i.assigned_to || "", "Choose a person", people), required: true, wide: true }) +
+        fld("f_note", "Note", "textarea", "", { wide: true, hint: "Optional, e.g. what to do. Saved on the incident." }) + "</div>",
+      buttons: [{ label: "Assign", value: "ok" }, { label: "Cancel", value: "cancel", cls: "ghost" }],
+      validate: function (b) { if (!v(b, "f_to")) return "Choose who takes it."; },
+      collect: function (b) { return { to: v(b, "f_to"), note: v(b, "f_note") }; }
+    }).then(function (r) {
+      if (!r) return;
+      return updateIncident(i, { p_status: "assigned", p_assigned_to: r.to, p_note: r.note || null }).then(function () { toast("Assigned to " + who(r.to)); });
+    });
+  }
+  function closeIncident(i) {
+    return confirmAction({ title: "Close: " + incTitle(i) + "?", confirmLabel: "Close incident", reasonLabel: "What happened (required, saved on the incident)",
+      message: "The incident leaves the open queue. It stays in the log under All." }).then(function (why) {
+      if (!why) return;
+      return updateIncident(i, { p_status: "closed", p_note: why }).then(function () { toast("Incident closed"); });
+    });
+  }
+  function returnItem(i) {
+    return openDialog({
+      title: "Returned: " + incTitle(i),
+      body: '<div class="form">' + fld("f_to", "Returned to", "text", "", { required: true, wide: true, hint: "Name, and how you checked it was theirs", attrs: ' maxlength="200"' }) + "</div>",
+      buttons: [{ label: "Mark returned", value: "ok" }, { label: "Cancel", value: "cancel", cls: "ghost" }],
+      validate: function (b) { if (v(b, "f_to").length < 2) return "Enter who it went back to."; },
+      collect: function (b) { return v(b, "f_to"); }
+    }).then(function (to) {
+      if (!to) return;
+      return updateIncident(i, { p_returned_to: to }).then(function () { toast("Marked returned"); });   // the server closes it
+    });
+  }
+  function logFound() {
+    return openDialog({
+      title: "Log a found item",
+      body: '<div class="form">' + fld("f_item", "Item", "text", "", { required: true, wide: true, hint: "e.g. Black camera bag", attrs: ' maxlength="120"' }) +
+        fld("f_post", "Found at", "select", "", { html: '<option value="">Not at a post / not known</option>' + (ST.posts || []).filter(function (p) { return p.active !== false; }).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.code + " - " + p.name) + "</option>"; }).join("") }) +
+        fld("f_det", "Details", "textarea", "", { wide: true, hint: "Where exactly, and where it is kept now", attrs: ' maxlength="1000"' }) + "</div>",
+      buttons: [{ label: "Log item", value: "ok" }, { label: "Cancel", value: "cancel", cls: "ghost" }],
+      validate: function (b) { if (v(b, "f_item").length < 2) return "Describe the item."; },
+      collect: function (b) { return { kind: "lost_found", title: "Found: " + v(b, "f_item"), item: v(b, "f_item"), found_at_post: v(b, "f_post") || null, post_id: v(b, "f_post") || null, details: v(b, "f_det") || null }; }
+    }).then(function (p) {
+      if (!p) return;
+      return rpc11("staff", "report_incident", { p_app: APP, p: p }).then(function () { toast("Found item logged"); });
+    });
+  }
+  function incidentNotes(i) {
+    return rpc11("staff", "incident_detail", { p_id: i.id }).then(function (d) {
+      var notes = (d && d.notes) || [];
+      return openDialog({
+        title: "Notes: " + incTitle(i), wide: true,
+        body: '<div class="btns">' + pill(INC_KINDS[i.kind] || i.kind) + incPill(i.status) + (i.assigned_to ? '<span class="hint">Assigned to ' + esc(i.assigned_to_name || who(i.assigned_to)) + "</span>" : "") + "</div>" +
+          (incText(i) ? "<p>" + esc(incText(i)) + "</p>" : "") +
+          (notes.length ? '<ul class="plain notes">' + notes.map(function (n) { return "<li><b>" + esc(n.by_name || who(n.by)) + '</b> <span class="hint">' + fmtDT(n.at) + "</span><div>" + esc(n.note) + "</div></li>"; }).join("") + "</ul>" : '<p class="muted">No notes yet.</p>') +
+          fld("f_note", "Add a note", "textarea", "", { attrs: ' maxlength="2000"' }),
+        buttons: [{ label: "Add note", value: "ok" }, { label: "Close", value: "cancel", cls: "ghost" }],
+        validate: function (b) { if (v(b, "f_note").length < 2) return "Write the note first."; },
+        collect: function (b) { return v(b, "f_note"); }
+      });
+    }).then(function (note) {
+      if (!note) return;
+      return updateIncident(i, { p_note: note }).then(function () { toast("Note added"); });
     });
   }
 })();
