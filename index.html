@@ -309,6 +309,27 @@ details summary{cursor:pointer}
 .aqrow{display:flex;flex-direction:column;gap:6px}
 .aqrow select{width:100%;padding:11px 12px;border-color:#8a93a6;background:var(--bg);font-size:inherit}
 .sheet ul.rail{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.tabs nav{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+.tabs nav.six button{font-size:10px;letter-spacing:.02em}
+.tabs .tb{position:relative;display:inline-flex}
+.tabs .tb .badge{top:-5px;right:-10px}
+/* Newsletter: published email blasts as a feed (plain text, escaped), signup card, in-app new-post banner */
+.newscard{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px;display:flex;flex-direction:column;gap:8px}
+.newscard h2{margin:0;font-size:19px}
+.post{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.post img{display:block;width:100%;max-height:220px;object-fit:cover;background:var(--ivory)}
+.post .pb{padding:14px;display:flex;flex-direction:column;gap:8px}
+.post h3{margin:0;font-size:18px;line-height:1.25}
+.post .when{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.post p{margin:0;line-height:1.5;overflow-wrap:anywhere}
+.post .buy{align-self:flex-start}
+.postnew{background:var(--gold);color:#16120a;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px}
+.cbrow{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:600}
+.cbrow input{width:22px;height:22px;margin:1px 0 0;flex:0 0 auto;accent-color:var(--navy)}
+.newsbanner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:8;background:var(--navy);color:#fbf5e6;border:1px solid var(--gold);border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center}
+.newsbanner > div{flex:1;min-width:0;font-size:13px}
+.newsbanner .bt{opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.newsbanner .buy.ghost{color:#fbf5e6;border-color:#a9b8cc}
 @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important;scroll-behavior:auto!important} }
 </style>
 <style>/* Leaflet 1.9.4 */
@@ -338,6 +359,7 @@ details summary{cursor:pointer}
       <button type="button" data-tab="itinerary" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule</button>
       <button type="button" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
       <button type="button" data-tab="tickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>Tickets</button>
+      <button type="button" data-tab="news" id="newsTab" hidden><span class="tb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 8l9 6 9-6"/></svg><span class="badge" id="newsCount" hidden></span></span>News</button>
       <button type="button" data-tab="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Alerts</button>
       <button type="button" data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</button>
     </nav>
@@ -351,6 +373,7 @@ details summary{cursor:pointer}
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="newsbanner" id="newsBanner" role="status" aria-live="polite" hidden></div>
 
 <!-- Vendored supabase-js first, so sb.js never needs the CDN (works offline from the service worker cache). -->
 <script src="vendor/supabase-js/supabase.js"></script>
@@ -359,7 +382,7 @@ details summary{cursor:pointer}
 <!-- Shared pieces (contract: audrain-apps/docs/2027-BUILD-CONTRACT.md). Each is feature-detected below. -->
 <script src="vendor/qrcode-generator/qrcode.js"></script>
 <script src="shared/pass.js"></script>
-<script src="shared/track.js"></script>
+<script src="shared/track.js?v=oi1127"></script>
 <script src="shared/checkout.js"></script>
 <script>
 (function(){
@@ -918,7 +941,9 @@ const views = {
       <div id="venueCard" class="venue"><div class="eyebrow">Venues</div><div>Tap a pin for what's on there and directions.</div></div>
     </div>`;
   },
-  tickets(){ return `<div class="view">${banner("Tickets","alfa","One pass for everything you buy. It scans from this phone, even offline.")}${passSection()}${buyBlock(false)}${admissionBlock()}${ordersSection()}</div>`; },
+  tickets(){ return `<div class="view">${banner("Tickets","alfa","One pass for everything you buy. It scans from this phone, even offline.")}${passSection()}${buyBlock(false)}${admissionBlock()}${eatCard()}${ordersSection()}</div>`; },
+  news(){ return newsView(); },
+  eat(){ return eatView(); },
   alerts(){
     state.seen = true; store.set("ae.seen", true);
     const BELL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/></svg>`;
@@ -950,6 +975,7 @@ const views = {
         ${R('data-tab="photos"','<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/>',"Photos","See the featured gallery")}
         ${R('data-tab="entrant"','<path d="M3 16v-3l2-1 2-4h9l3 4 2 1v3z"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/>',"Show your car","Entrant applications, photos and add-ons")}
         ${R('data-acct="1"','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', email ? "Account" : "Sign in", email ? esc(email) : "Optional: keeps your pass if you change phones")}
+        ${eat.avail ? R('data-tab="eat"','<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-3 4-3 7h3v11"/>',"Eat with us","Restaurants and ticket-holder offer") : ""}
         ${R('data-tab="partners"','<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>',"Partners","Presenting partners")}
         ${R('data-install="1"','<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',"Install the app","Add it to your home screen")}
       </div>
@@ -957,6 +983,7 @@ const views = {
         ${prefSwitch("marketingPush","Offers and on-sale news","Optional push messages about new events and offers. Safety alerts are separate.")}
       </div><button class="buy" type="button" data-notifon="1" style="align-self:flex-start">Turn on phone notifications</button></section>
       <section class="section"><h2>Your data</h2><p class="price">The schedule, map and info work without an account. ${email ? "" : "This phone has a private guest account so tickets can lock to it."}</p>
+        <button class="buy ghost" type="button" data-privchoices="1" style="align-self:flex-start;margin-right:8px">Your privacy choices</button>
         <button class="buy ghost" type="button" data-delacct="1" style="align-self:flex-start">${email ? "Delete my account" : "Delete this phone's guest data"}</button></section>
     </div>`;
   },
@@ -1383,6 +1410,7 @@ function signInSheet(why){
     <button class="authbtn google" type="button" data-oauth="google">${GOOG}Continue with Google</button>
     <div class="or">or</div>
     <label class="price" for="authEmail">Email</label><input class="inp" id="authEmail" type="email" autocomplete="email" inputmode="email">
+    ${news.avail === true ? `<label class="cbrow" for="authNews"><input type="checkbox" id="authNews" aria-describedby="authNews-d"><span>Email me Concours news and offers</span></label><div class="price" id="authNews-d">Optional. Not ticked unless you tick it, and you can turn it off later in Newsletter. <a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacy policy<span class="sr"> (opens in a new tab)</span></a></div>` : ""}
     <button class="buy" type="button" data-sendcode="1" style="padding:11px">Email me a sign-in code</button>
     <div class="price" id="authMsg" role="status" aria-live="polite"></div>
     <p class="price">Audrain staff: <a href="staff/" target="_blank" rel="noopener">open the staff app</a> (work email sign-in).</p>
@@ -1400,6 +1428,7 @@ async function sendCode(email){
   const e = String(email || ($("#authEmail") && $("#authEmail").value) || "").trim().toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return authSay("Enter a valid email");
   if(!sbOn()) return authSay("No connection. Try again in a moment.");
+  rememberNewsChoice(e);
   authSay("Sending your code…");
   try{
     if(SB.user && SB.user.is_anonymous){
@@ -1442,6 +1471,7 @@ async function verifyCode(){
 async function oauth(provider){
   const name = provider==="apple" ? "Apple" : "Google";
   if(!sbOn()) return authSay("No connection. Try again in a moment.");
+  rememberNewsChoice(null);
   authSay(`Opening ${name}…`);
   try{
     // /auth/v1/settings is public: say so plainly when a provider isn't switched on, instead of sending people to an error page.
@@ -1486,7 +1516,7 @@ async function onAuthChange(u){
   paintAcct();
   await loadRole(u);
   if(!$("#scrim").hidden) {} else render();
-  refreshPass(); refreshOrders(); registerPush();
+  refreshPass(); refreshOrders(); registerPush(); afterSignIn();
   if(state.ent && state.ent.uid!==uid) state.ent = null;
   if(state.tab==="entrant") loadEntrant();
 }
@@ -1503,6 +1533,7 @@ function accountSheet(){
     ${state.role ? `<div><span class="rolechip">${esc(state.role)}</span> <span class="price">Audrain staff</span></div><a class="buy" style="padding:11px" href="staff/" target="_blank" rel="noopener">Open staff tools</a>` : ""}
     ${isOps() ? `<button class="buy ghost" type="button" data-gomapedit="1">Edit the event map</button>` : ""}
     <button class="buy ghost" type="button" data-go="tickets">My pass</button>
+    ${news.avail === true ? `<button class="buy ghost" type="button" data-go="news">Newsletter and email choice</button>` : ""}
     <div class="sheetfoot" style="justify-content:space-between"><button class="buy ghost" type="button" data-delacct="1">Delete account</button><button class="buy" type="button" data-signout="1">Sign out</button></div>`);
 }
 async function signOut(){
@@ -1531,6 +1562,171 @@ async function deleteAccount(){
   try{ await SB.client.auth.signOut({scope:"local"}); }catch(e){}
   try{ await SB.client.auth.signInAnonymously(); }catch(e){}
   closeSheet(); toast("Deleted. This phone now has a fresh guest account."); render();
+}
+
+// ---------- newsletter: published email blasts (tix.news_list), read state, optional email consent (tix.app_set_newsletter)
+// Reading needs no sign-in. Read state: stored per user on the server (the silent guest account counts) AND on this device,
+// so unread badges survive offline and sign-out. Consent is never implied: only a box the person ticked is sent (see app_set_newsletter).
+// The News tab stays hidden until tix.news_list answers, so this build is harmless until 14-concours-newsletter.sql is applied.
+const NEWS_HTTPS = u => /^https:\/\/[^\s<>"]+$/i.test(String(u || ""));
+// Web: the privacy page next to this one. Native shell (capacitor://): no web origin, so use the one published address - update here when the permanent host is chosen.
+const PRIVACY_URL = (window.SB_CONFIG && window.SB_CONFIG.privacyUrl) || (/^https?:$/.test(location.protocol) ? new URL("privacy/", location.href).href : "https://ticketing.flywheelsites.com/app/privacy/");
+const NEWS_CACHE = store.get("ae.news", null);
+const news = {posts: NEWS_CACHE && Array.isArray(NEWS_CACHE.posts) ? NEWS_CACHE.posts.slice(0, 30) : [], at: NEWS_CACHE ? NEWS_CACHE.at || 0 : 0,
+  avail: NEWS_CACHE ? true : null, err: null, loading: false, fresh: new Set(), sub: null, msg: ""};
+const newsRead = new Set(store.get("ae.newsRead", []));
+const isUnread = p => !newsRead.has(p.id) && p.read !== true;
+const newsUnread = () => news.posts.filter(isUnread).length;
+let newsMarkT = null, newsBannerT = null, newsPoll = null;
+function paintNews(){
+  const n = newsUnread(), b = $("#newsCount"), tab = $("#newsTab");
+  if(!b || !tab) return;
+  tab.hidden = news.avail !== true;
+  tab.parentElement.classList.toggle("six", news.avail === true);
+  b.textContent = n > 9 ? "9+" : String(n); b.hidden = !n || news.avail !== true;
+  tab.setAttribute("aria-label", n ? `Newsletter, ${n} unread` : "Newsletter");
+}
+function saveNews(){ store.set("ae.news", {at: news.at, posts: news.posts.slice(0, 30)}); store.set("ae.newsRead", [...newsRead].slice(-300)); }
+async function refreshNews(opts){
+  opts = opts || {};
+  if(!window.SB || news.loading) return; await SB.ready;
+  if(!SB.ok){ news.err = "offline"; return; }
+  news.loading = true;
+  let r;
+  try{ r = await SB.rpc("tix", "news_list", {p_app: APP, p_limit: 30}); }
+  catch(e){
+    news.loading = false;
+    if(isMissing(e) && !news.posts.length){ news.avail = false; news.err = "missing"; } else news.err = "offline";
+    paintNews(); softRender("news"); return;
+  }
+  news.loading = false; news.err = null; news.avail = true;
+  const posts = ((r && r.posts) || []).filter(p => p && p.id && p.title);
+  const known = new Set(news.posts.map(p => p.id)), hadCache = news.at > 0;
+  const incoming = posts.filter(p => !known.has(p.id) && isUnread(p));
+  const changed = JSON.stringify(posts.map(p => [p.id, p.title, p.body, p.image_url, p.cta_url, p.read])) !== JSON.stringify(news.posts.map(p => [p.id, p.title, p.body, p.image_url, p.cta_url, p.read]));
+  news.posts = posts; news.at = Date.now(); saveNews(); paintNews();
+  if(hadCache && incoming.length && !opts.quiet && state.tab !== "news") showNewsBanner(incoming[0], incoming.length);
+  if(state.tab === "news"){ posts.filter(isUnread).forEach(p => news.fresh.add(p.id)); if(changed || opts.render) render(); scheduleNewsRead(); }
+  else if(changed) dirty.news = true;
+}
+function showNewsBanner(p, n){
+  const b = $("#newsBanner"); if(!b) return;
+  b.innerHTML = `<div><b>${n > 1 ? n + " new posts in Newsletter" : "New in Newsletter"}</b><div class="bt">${esc(p.title)}</div></div><button class="buy" type="button" data-gonews="1">Read</button><button class="buy ghost" type="button" data-newsdismiss="1" aria-label="Dismiss">&times;</button>`;
+  b.hidden = false; clearTimeout(newsBannerT); newsBannerT = setTimeout(() => { b.hidden = true; }, 15000);
+}
+function scheduleNewsRead(){ clearTimeout(newsMarkT); newsMarkT = setTimeout(markNewsRead, 1500); }
+async function markNewsRead(){
+  if(state.tab !== "news" || document.hidden) return;
+  const ids = news.posts.filter(isUnread).map(p => p.id); if(!ids.length) return;
+  ids.forEach(id => newsRead.add(id)); saveNews(); paintNews();
+  if(sbOn() && SB.user){ try{ await SB.rpc("tix", "news_mark_read", {p_app: APP, p_post_ids: ids}); }catch(e){ console.warn("[news] read", e.message); } }
+}
+function openNews(){
+  news.fresh = new Set(news.posts.filter(isUnread).map(p => p.id));
+  $("#newsBanner").hidden = true; render();
+  refreshNews({render: true}); loadNewsSub(); scheduleNewsRead();
+}
+async function loadNewsSub(){
+  if(!sbOn() || SB.isGuest()){ news.sub = null; return; }
+  try{ news.sub = await SB.rpc("tix", "app_my_newsletter", {p_app: APP}); }catch(e){ news.sub = null; }
+  softRender("news");
+}
+// The checkbox in the sign-in sheet is remembered until the person finishes signing in, then written once for THEIR own email.
+function rememberNewsChoice(email){
+  const cb = $("#authNews");
+  if(cb && cb.checked) store.set("ae.newsPending", {email: email || null, at: Date.now()}); else store.del("ae.newsPending");
+}
+async function afterSignIn(){
+  const em = window.SB && SB.email ? SB.email() : null;
+  if(!em || !sbOn()){ news.sub = null; paintNews(); return; }
+  if(news.avail === false) return;
+  try{ await SB.rpc("tix", "app_record_contact", {p_app: APP}); }catch(e){ if(!isMissing(e)) console.warn("[news] contact", e.message); }
+  const pend = store.get("ae.newsPending", null);
+  if(pend){
+    store.del("ae.newsPending");
+    const ttl = pend.email ? 864e5 : 18e5;   // after Apple/Google the address is not known beforehand, so that choice expires in 30 minutes
+    if((!pend.email || pend.email === em) && Date.now() - pend.at < ttl){
+      const r = await setNewsletter(true, true);
+      if(r && r.subscribed) toast("You're on the list for Concours news. Turn it off any time in Newsletter.");
+    }
+  }
+  loadNewsSub(); refreshNews({quiet: true, render: true});
+}
+async function setNewsletter(on, quiet){
+  if(!sbOn() || SB.isGuest()){ signInSheet("Sign in with your email to get Concours news by email."); return null; }
+  let r = null;
+  try{
+    r = await SB.rpc("tix", "app_set_newsletter", {p_app: APP, p_consent: !!on});
+    if(r && r.ok === false){ news.sub = Object.assign({}, news.sub, {signed_in: true, subscribed: false, blocked: true}); if(!quiet) toast("This address unsubscribed from our emails earlier."); }
+    else news.sub = Object.assign({}, news.sub, {signed_in: true, email: SB.email(), subscribed: !!(r && r.subscribed), blocked: false});
+  }catch(e){ if(!quiet) toast(isMissing(e) ? "Newsletter isn't switched on yet." : e.message); }
+  softRender("news");
+  if(!quiet && r && r.ok !== false) toast(on ? "Newsletter emails are on." : "Newsletter emails are off.");
+  return r;
+}
+const newsParas = t => String(t || "").split(/\n{2,}/).map(x => x.trim()).filter(Boolean).map(x => `<p>${esc(x).replace(/\n/g, "<br>")}</p>`).join("");
+const newsDate = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}); };
+function newsPost(p){
+  const isNew = news.fresh.has(p.id);
+  const img = NEWS_HTTPS(p.image_url) ? `<img src="${esc(p.image_url)}" alt="" loading="lazy" decoding="async">` : "";
+  const cta = NEWS_HTTPS(p.cta_url) && p.cta_label ? `<a class="buy" href="${esc(p.cta_url)}" target="_blank" rel="noopener noreferrer">${esc(p.cta_label)}<span class="sr"> (opens in a new tab)</span></a>` : "";
+  return `<article class="post" id="post-${esc(p.id)}" aria-labelledby="pt-${esc(p.id)}">${img}<div class="pb">
+    <div class="when"><time datetime="${esc(p.published_at || "")}">${esc(newsDate(p.published_at))}</time>${isNew ? `<span class="postnew">New</span>` : ""}</div>
+    <h3 id="pt-${esc(p.id)}">${esc(p.title)}</h3>${newsParas(p.body)}${cta}</div></article>`;
+}
+function newsView(){
+  const email = window.SB && SB.email ? SB.email() : null, sub = news.sub;
+  if(news.avail === false) return `<div class="view">${banner("Newsletter", "stage", "News and offers from Audrain Concours")}<div class="empty"><h2>Coming soon</h2><p>Concours news will appear here.</p></div></div>`;
+  const head = !email
+    ? `<div class="newscard"><h2>Get Concours news by email</h2><p class="price">Reading the newsletter here never needs an account. Sign in with your email to keep your pass across phones, and you can choose to get Concours news and offers by email too.</p><button class="buy" type="button" data-signin="1" style="align-self:flex-start">Sign in with email</button></div>`
+    : `<div class="newscard"><div class="pref" style="border:0;padding:0"><div><label class="title" for="newsSub">Email me Concours news and offers</label><div class="price" id="newsSub-d">Sent to ${esc(email)}. Turn it off any time. <a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacy policy<span class="sr"> (opens in a new tab)</span></a></div></div><input type="checkbox" class="sw" id="newsSub" data-newssub="1" aria-describedby="newsSub-d" ${sub && sub.subscribed ? "checked" : ""}></div>${sub && sub.blocked ? `<div class="notice">This address unsubscribed from Concours emails earlier. To get them again, write to info@audrainautomuseum.org.</div>` : ""}</div>`;
+  const posts = news.posts;
+  return `<div class="view">${banner("Newsletter", "stage", "News and offers from Audrain Concours")}${head}
+    ${news.err === "offline" ? `<div class="notice" role="status">You're offline or we can't reach the server. ${posts.length ? "Showing the posts saved on this phone." : ""}</div>` : ""}
+    <section aria-label="Newsletter posts" style="display:flex;flex-direction:column;gap:12px">${posts.length ? posts.map(newsPost).join("") : (news.loading || news.at === 0 && !news.err ? `<p class="price" role="status">Loading…</p>` : `<div class="empty"><h2>Nothing yet</h2><p>When Audrain Concours sends news, it shows up here too.</p></div>`)}</section></div>`;
+}
+
+// ---------- Eat with us: Heritage Group restaurant links with a ticket-holder offer (tix.eat_list, public, no sign-in)
+// Dormant until data: tix.eat_list returns NO venues unless an offer is published, so this section stays hidden everywhere
+// (Tickets tab card, More row, Eat tab) until Michael publishes an offer in the admin hub. Display only: nothing is redeemed here.
+// If the function does not exist yet the call fails quietly and nothing is shown.
+const eat = {venues: [], offer: null, avail: false, loading: false};
+async function refreshEat(){
+  if(!window.SB || eat.loading) return; await SB.ready;
+  if(!SB.ok) return;
+  eat.loading = true;
+  let r = null;
+  try{ r = await SB.rpc("tix", "eat_list", {p_app: APP}); }catch(e){ eat.loading = false; return; }   // missing function or offline: keep whatever we had, say nothing
+  eat.loading = false;
+  const venues = ((r && r.venues) || []).filter(v => v && v.id && v.name && NEWS_HTTPS(v.url));
+  const before = JSON.stringify([eat.venues, eat.offer]);
+  eat.venues = venues; eat.offer = venues.length ? (r.offer || null) : null; eat.avail = venues.length > 0;
+  if(JSON.stringify([eat.venues, eat.offer]) !== before){ softRender("tickets"); softRender("more"); softRender("eat"); }
+}
+function eatOfferLines(o){
+  if(!o) return "";
+  const bits = [];
+  if(o.terms) bits.push(`<div class="price">${esc(o.terms)}</div>`);
+  if(o.how_to_redeem) bits.push(`<div class="price"><b>How to claim:</b> ${esc(o.how_to_redeem)}</div>`);
+  if(o.requires_ticket) bits.push(`<div class="price">For Concours ticket holders.</div>`);
+  return bits.join("");
+}
+function eatVenueRow(v){
+  const where = [v.area, v.address].filter(Boolean).join(" · ");
+  const own = v.offer ? `<div class="price"><b>${esc(v.offer.title)}</b></div>${eatOfferLines(v.offer)}` : "";
+  return `<div class="row two"><div class="info"><div class="title">${esc(v.name)}</div>${where ? `<div class="meta">${esc(where)}</div>` : ""}${own}</div>
+    <div class="actions"><a class="buy ghost" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">Visit<span class="sr"> ${esc(v.name)} (opens in a new tab)</span></a></div></div>`;
+}
+function eatList(){
+  return `${eat.offer ? `<div class="notice"><b>${esc(eat.offer.title)}</b>${eatOfferLines(eat.offer)}</div>` : ""}<div class="list">${eat.venues.map(eatVenueRow).join("")}</div>`;
+}
+// Tickets-tab card: hidden (empty string) until the RPC returned published rows.
+function eatCard(){
+  if(!eat.avail) return "";
+  return `<section class="section" aria-labelledby="eatH"><div class="section-head"><h2 id="eatH">Eat with us</h2></div>${eatList()}</section>`;
+}
+function eatView(){
+  return `<div class="view">${banner("Eat with us","lawn","Heritage Group restaurants")}${eat.avail ? eatList() : `<div class="empty"><h2>Coming soon</h2><p>Restaurant offers for ticket holders will appear here.</p></div>`}</div>`;
 }
 
 // ---------- push (native only, after a tap): @capacitor/push-notifications -> app.register_push
@@ -2133,6 +2329,7 @@ function go(tab){
   if(tab==="map" && (!state.live || Date.now()-state.live.at > LIVE_MS)) refreshLiveOps();
   if(tab==="tickets"){ refreshPass(); refreshOrders(); }
   if(tab==="entrant") loadEntrant();
+  if(tab==="news") openNews();
 }
 let lastFocus = null;
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])';
@@ -2217,6 +2414,7 @@ document.addEventListener("click", ev=>{
   if(ds.signin){ signInSheet(); return; }
   if(ds.signout){ signOut(); return; }
   if(ds.delacct){ deleteSheet(); return; }
+  if(ds.privchoices){ try{ if(window.AudrainTrack && AudrainTrack.openChoices) AudrainTrack.openChoices(); }catch(e){} return; }
   if(ds.delconfirm){ deleteAccount(); return; }
   if(ds.close){ closeSheet(); return; }
   if(ds.venue){ showVenue(ds.venue); return; }
@@ -2237,6 +2435,8 @@ document.addEventListener("click", ev=>{
   if(ds.bag){ bagSheet(); return; }
   if(ds.rmbag){ state.bag.splice(Number(ds.rmbag),1); store.set("ae.bag", state.bag); bagSheet(); render(); return; }
   if(ds.notifon){ enablePush(); return; }
+  if(ds.gonews){ $("#newsBanner").hidden = true; go("news"); return; }
+  if(ds.newsdismiss){ $("#newsBanner").hidden = true; return; }
   if(t.id==="alertsBtn"){ go("alerts"); return; }
   if(t.id==="acctBtn"){ (window.SB && SB.email && SB.email()) ? accountSheet() : signInSheet(); return; }
   if(ds.gomapedit){ closeSheet(); state.edit = true; state.mapDraft = JSON.parse(JSON.stringify(state.mapPub)); go("map"); return; }
@@ -2260,6 +2460,7 @@ document.addEventListener("change", ev=>{
   if(el.dataset && el.dataset.shot && el.type==="file"){ uploadShot(el); return; }
   if(el.id==="placeSel"){ state.placeType = el.value || null; render(); return; }
   if(el.id==="getOffSel"){ state.getOff = el.value; const box = document.getElementById("transport"); if(box){ box.innerHTML = transportLists(); const s = document.getElementById("getOffSel"); if(s) s.focus(); } return; }
+  if(el.dataset && el.dataset.newssub){ setNewsletter(el.checked); return; }
   if(el.dataset && el.dataset.pref){ state.prefs[el.dataset.pref] = el.checked; store.set("ae.prefs", state.prefs); registerPush(); }
 });
 document.addEventListener("keydown", ev=>{
@@ -2273,9 +2474,9 @@ document.addEventListener("keydown", ev=>{
   }
 });
 $("#scrim").addEventListener("click", ev=>{ if(ev.target.id==="scrim") closeSheet(); });
-addEventListener("online", ()=>{ refreshPass(); refreshLiveOps(); });
+addEventListener("online", ()=>{ refreshPass(); refreshLiveOps(); refreshNews(); refreshEat(); });
 addEventListener("offline", ()=>{ const o = document.getElementById("qrOffline"); if(o) o.textContent = "You're offline. This code still works."; });
-document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ if(state.tab==="tickets") refreshPass(); if(state.tab==="map") refreshLiveOps(); } });
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ if(state.tab==="tickets") refreshPass(); if(state.tab==="map") refreshLiveOps(); refreshNews(); if(state.tab==="news") scheduleNewsRead(); } });
 
 let deferredPrompt = null;
 window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); deferredPrompt = e; });
@@ -2289,7 +2490,7 @@ function install(){
 
 // ---------- start
 if(!views[state.tab]) state.tab = "itinerary";
-paintLogo(); paintAcct(); render();
+paintLogo(); paintAcct(); render(); paintNews();
 track("page_view", {props:{screen:state.tab}});
 startLive();
 if(window.SB){
@@ -2297,6 +2498,8 @@ if(window.SB){
   authFromUrl();
   SB.onAuth(u=>{ onAuthChange(u); });
   refreshCatalog(); refreshLiveOps();
+  paintNews(); refreshNews(); refreshEat(); clearInterval(newsPoll); newsPoll = setInterval(()=>{ if(!document.hidden) refreshNews(); }, 60000);
+  if(/^#news\b/.test(location.hash)) go("news");
   // A #claim- link loads its ticket onto this phone's pass; a #badge-<serial>:<code> link claims a printed badge the same way.
   const claimFromHash = () => SB.ready.then(()=>{
     let h = location.hash || ""; try{ h = decodeURIComponent(h); }catch(e){}

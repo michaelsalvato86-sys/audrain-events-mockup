@@ -56,18 +56,90 @@
   </header>
   <nav class="side" aria-label="Admin sections">
     <button type="button" data-view="dashboard">Dashboard</button>
+    <button type="button" data-view="ask">Ask a question</button>
     <button type="button" data-view="live">Sales and gates</button>
+    <button type="button" data-view="attendance">Attendance board</button>
+    <button type="button" data-view="guestlist">Guest list</button>
+    <button type="button" data-view="scanners">Scanners and reset</button>
+    <button type="button" data-view="hdqueue">Waiting room</button>
+    <button type="button" data-view="hdprotect">Bot protection</button>
+    <button type="button" data-view="hdplans">Payment plans</button>
+    <button type="button" data-view="hdexchange">Exchanges and forwarding</button>
     <button type="button" data-view="events">Events and tickets</button>
+    <button type="button" data-view="evinv">Event setup and inventory</button>
+    <button type="button" data-view="overview">Event overview</button>
     <button type="button" data-view="comps">Comps</button>
+    <button type="button" data-view="comptools">Comp tools</button>
+    <button type="button" data-view="sponsordesk">Sponsors and comp desk</button>
+    <button type="button" data-view="transfers">Ticket transfers</button>
     <button type="button" data-view="badges">Badges and accounts</button>
     <button type="button" data-view="sponsors">Sponsors</button>
     <button type="button" data-view="orders">Orders</button>
+    <button type="button" data-view="registrants">Registrants</button>
+    <button type="button" data-view="reports">Reports</button>
+    <button type="button" data-view="reportlib">Reports library</button>
+    <button type="button" data-view="schedules">Report schedules</button>
+    <button type="button" data-view="finsetup">Finance setup</button>
+    <button type="button" data-view="analytics">Analytics</button>
+    <button type="button" data-view="repbuilder">Report builder</button>
+    <button type="button" data-view="custexport">Customer export</button>
     <button type="button" data-view="promos">Promo codes</button>
+    <button type="button" data-view="products">Products and pricing</button>
+    <button type="button" data-view="audiences">Audiences and email</button>
+    <button type="button" data-view="guestmail">Guest email</button>
+    <button type="button" data-view="newsletter">App Newsletter</button>
+    <button type="button" data-view="eat">Eat with us</button>
+    <button type="button" data-view="templates">Email templates</button>
+    <button type="button" data-view="outbox">Email outbox</button>
+    <button type="button" data-view="automation">Email automation</button>
+    <button type="button" data-view="brand">Brand settings</button>
+    <button type="button" data-view="storefront">Storefront settings</button>
+    <button type="button" data-view="buyerdata">Buyer data</button>
+    <button type="button" data-view="pricing">Pricing rules</button>
+    <button type="button" data-view="tracking">Tracking links</button>
+    <button type="button" data-view="pixels">Tracking and pixels</button>
+    <button type="button" data-view="trackdiag">Tracking diagnostics</button>
+    <button type="button" data-view="eventpixels">Event pixels</button>
+    <button type="button" data-view="conversions">Conversions</button>
+    <button type="button" data-view="sellers">Sellers and affiliates</button>
+    <button type="button" data-view="orderdesk">Order desk</button>
+    <button type="button" data-view="willcall">Will call</button>
+    <button type="button" data-view="drawer">Cash drawer</button>
+    <button type="button" data-view="tickettools">Ticket tools</button>
+    <button type="button" data-view="customers">Customers</button>
+    <button type="button" data-view="boxoffice">Box office</button>
+    <button type="button" data-view="tendersale">Tender sale</button>
+    <button type="button" data-view="houseacct">House accounts</button>
+    <button type="button" data-view="approvals">Approvals</button>
+    <button type="button" data-view="risk">Fraud and risk</button>
+    <button type="button" data-view="disputes">Disputes</button>
+    <button type="button" data-view="mscrules">Price rules and limits</button>
+    <button type="button" data-view="mscbo">Box office discounts</button>
+    <button type="button" data-view="msccamp">Campaigns</button>
+    <button type="button" data-view="mscreco">Recommendations</button>
+    <button type="button" data-view="mscinv">Invoice data</button>
+    <button type="button" data-view="mscattr">Misc information</button>
+    <button type="button" data-view="evdisplay">Event date display</button>
+    <button type="button" data-view="payments">Payments and fees</button>
+    <button type="button" data-view="settlements">Settlements</button>
+    <button type="button" data-view="plandefaults">Defaulted plans</button>
+    <button type="button" data-view="pricecat">Price code categories</button>
+    <button type="button" data-view="phonegate">Phone block check</button>
     <button type="button" data-view="adspend">Ad spend and goal</button>
     <button type="button" data-view="entrants">Entrants</button>
+    <button type="button" data-view="badgestudio">Badge studio</button>
     <button type="button" data-view="ops">Parking and trolleys</button>
+    <button type="button" data-view="trolleys">Trolley map and drives</button>
+    <button type="button" data-view="venues">Venue locations (GPS)</button>
+    <button type="button" data-view="announce">Attendee announcements</button>
+    <button type="button" data-view="dispatch">Staff dispatch</button>
+    <button type="button" data-view="stafflocation">Staff location sharing</button>
+    <button type="button" data-view="livestreams">Live streams</button>
+    <button type="button" data-view="staff">Staff</button>
+    <button type="button" data-view="accesslevels">Access levels</button>
     <button type="button" data-view="exports">Exports</button>
     <button type="button" data-view="audit">Audit log</button>
+    <button type="button" data-view="privacy">Privacy and data</button>
   </nav>
   <main id="main" tabindex="-1"></main>
 </div>
@@ -83,6 +155,36 @@
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="admin.js"></script>
+<script src="admin.js?v=crmload1127"></script>
+<script src="orders-hub.js?v=ord1127"></script>
+<script src="help-hub.js?v=help1124"></script>
+<script src="scanning-hub.js?v=sc1124"></script>
+<script src="demand-hub.js?v=hd1124"></script>
+<script src="schedules-hub.js?v=rs1124"></script>
+<script src="automation-hub.js?v=ea1124"></script>
+<script src="reports-customers-hub.js?v=rc1124"></script>
+<script src="risk-hub.js?v=rk1124"></script>
+<script src="misc-hub.js?v=ms1124"></script>
+<script src="history-hub.js?v=hist1124"></script>
+<script src="crm-hub.js?v=crmload1127"></script>
+<script src="groups-hub.js?v=grp1124"></script>
+<script src="security-hub.js?v=perm1124"></script>
+<script src="ads-hub.js?v=ads1127"></script>
+<script src="mailhub-hub.js?v=mh1124"></script>
+<script src="mailhub-mirror-hub.js?v=mm1127"></script>
+<script src="api-hub.js?v=api1124"></script>
+<script src="final-hub.js?v=fg1126"></script>
+<script src="payments-hub.js?v=pay1127"></script>
+<script src="settlements-hub.js?v=st1127"></script>
+<script src="lastitems-hub.js?v=li1127"></script>
+<script src="conversions-hub.js?v=cv1127"></script>
+<script src="comps-hub.js?v=cp1127"></script>
+<script src="sponsors-hub.js?v=sp1127"></script>
+<script src="trolley-hub.js?v=tm1127"></script>
+<script src="badge-studio-hub.js?v=bs1127"></script>
+<script src="alerts-hub.js?v=al1127"></script>
+<script src="live-hub.js?v=lv1127b"></script>
+<script src="access-levels-hub.js?v=al1127"></script>
+<script src="location-hub.js?v=loc1127"></script>
 </body>
 </html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#003057">
+<title>Parking and directions - Audrain Concours</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+  :root{--navy:#003057;--gold:#b08d3e;--ink:#10202e;--muted:#566574;--line:#d6dde3;--bg:#f4f1ea}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.45 Figtree,Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg)}
+  header{background:var(--navy);color:#fff;padding:14px 20px}
+  header b{letter-spacing:.06em;text-transform:uppercase;font-size:13px;display:block;opacity:.85}
+  main{max-width:960px;margin:0 auto;padding:16px 16px 40px}
+  h1{font-size:24px;margin:8px 0 4px}
+  h2{font-size:18px;margin:0 0 4px}
+  .muted{color:var(--muted)}
+  .notice{border:1px solid var(--gold);background:#fffaf0;border-radius:10px;padding:12px 14px;margin:12px 0}
+  .err{border-color:#b3261e;background:#fdf1f0}
+  #map{height:min(60vh,460px);min-height:300px;border:1px solid var(--line);border-radius:14px;margin:12px 0;background:#e8e4da}
+  .route{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+  .route .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .swatch{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.25)}
+  .badge{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:2px 9px;border:1px solid var(--gold);background:#fffaf0;color:#6b5320}
+  .badge.live{border-color:#1b7a3a;background:#eaf6ee;color:#14532d}
+  table{width:100%;border-collapse:collapse;margin-top:8px}
+  th,td{text-align:left;padding:6px 4px;border-top:1px solid var(--line);font-size:15px}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-top:0}
+  td.eta{white-space:nowrap;font-weight:600;color:var(--navy)}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+  button{font:inherit;border:0;border-radius:10px;padding:8px 14px;background:var(--navy);color:#fff;cursor:pointer}
+  button.ghost{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+  a{color:var(--navy)}
+  .pin{width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font:700 13px/26px Arial,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .veh{width:30px;height:30px;border-radius:8px;background:var(--gold);color:#10202e;font:700 13px/26px Arial,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.6)}
+  .sr{position:absolute;left:-9999px}
+  .facts{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0;font-weight:600;color:var(--navy)}
+  .facts span small{display:block;font-weight:400;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  a.btn{display:inline-block;text-decoration:none;border-radius:10px;padding:8px 14px;background:var(--navy);color:#fff}
+  a.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+  .pin.drive{background:#7a1f2b}
+  @media print{
+    body{background:#fff}header{background:#fff;color:#000;border-bottom:2px solid #000;padding:6px 0}
+    #map,#ctl,.btns,.noprint,#routes,#intro,#status,.leaflet-container{display:none!important}
+    .route{border:1px solid #000;break-inside:avoid;page-break-inside:avoid}
+  }
+
+  .loc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+  .loc .nm{font-weight:700}
+  .grp h2{margin-top:18px}
+</style>
+</head>
+<body>
+<header><b>Audrain Concours</b>Parking and directions</header>
+<main id="main" tabindex="-1">
+  <h1>Parking and directions</h1>
+  <p class="muted" id="intro">Where to park and where things are. Tap Apple Maps or Google Maps on any place for turn-by-turn directions on your phone.</p>
+  <p class="notice" id="status" role="status">Loading...</p>
+  <div id="map" role="region" aria-label="Map of parking fields and venue places" hidden></div>
+  <div id="groups" aria-live="polite"></div>
+  <p class="muted" id="note" hidden>Positions are rounded to about 1 metre. Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. <a href="trolley.html">Routes and trolley map</a></p>
+</main>
+<script>window.ORDER_CONFIG = {url:"https://jlqxorlegyqlpbnwroaz.supabase.co", anon:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpscXhvcmxlZ3lxbHBibndyb2F6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE1ODE1MTcsImV4cCI6MjEwNzE1NzUxN30.eOye3dMBepkoV_oOA3EbdGnyUH9VyyZ9yjbIRfJky4s", app:"concours", storageKey:"sb-concours-order", tz:"America/New_York"}; // the anon key is public by design; the database decides what each caller may see</script>
+<script src="../vendor/supabase-js/supabase.js"></script>
+<script src="leaflet.js"></script>
+<script src="parking.js?v=pk1127"></script>
+</body>
+</html>

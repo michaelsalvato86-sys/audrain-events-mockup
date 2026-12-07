@@ -1,0 +1,20 @@
+# Response headers for a host that supports a _headers file (Cloudflare Workers/Pages, Netlify). Flywheel ignores this file.
+# Do not rely on it until the permanent host is chosen and these are tested there.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), geolocation=(self), microphone=()
+  X-Frame-Options: SAMEORIGIN
+  # DRAFT, REPORT-ONLY: logs violations without blocking. Tighten to enforcing only after a full click-through on the real host.
+  # Admin and staff should get their own, stricter policy on their own subdomain (no ad pixels there).
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://www.googletagmanager.com https://connect.facebook.net https://analytics.tiktok.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://jlqxorlegyqlpbnwroaz.supabase.co wss://jlqxorlegyqlpbnwroaz.supabase.co https://api.stripe.com https://*.facebook.com https://analytics.tiktok.com; frame-src https://js.stripe.com https://www.youtube-nocookie.com https://player.vimeo.com https://iframe.cloudflarestream.com https://www.google.com https://maps.google.com; object-src 'none'; base-uri 'self'
+# Service worker and pages must always revalidate so phones never keep an old version.
+/sw.js
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
+/admin/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex

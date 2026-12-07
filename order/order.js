@@ -23,6 +23,8 @@
     catch (e) { return "$" + ((c || 0) / 100).toFixed(2); }
   }
   function say(t) { var l = $("#live"); l.textContent = ""; setTimeout(function () { l.textContent = t; }, 30); }
+  /* CUT1b: optional extension points. window.AudrainOrderHooks is defined only by checkout-ui.js when a feature is switched on; with no hooks nothing below changes. */
+  function hook(n, a) { try { var h = window.AudrainOrderHooks; return h && h[n] ? h[n](a) : undefined; } catch (e) { return undefined; } }
   function fmtDay(iso) { return new Intl.DateTimeFormat("en-US", { timeZone: CFG.tz || "America/New_York", weekday: "long", month: "long", day: "numeric" }).format(new Date(iso)); }
   function dayKey(iso) { return new Intl.DateTimeFormat("en-CA", { timeZone: CFG.tz || "America/New_York" }).format(new Date(iso)); }
   function fmtTime(iso) { return new Intl.DateTimeFormat("en-US", { timeZone: CFG.tz || "America/New_York", hour: "numeric", minute: "2-digit" }).format(new Date(iso)); }
@@ -64,7 +66,8 @@
   function saleState(t, now) {
     now = now || Date.now();
     if (t._event && t._event.sold_in_app === false) return "external";
-    if (t.sales_start && new Date(t.sales_start).getTime() > now) return "soon";
+    if (t._cx_sold_out) return "sold_out";
+    if (t.sales_start && new Date(t.sales_start).getTime() > now && !t._cx_unlocked) return "soon";
     if (t.sales_end && new Date(t.sales_end).getTime() < now) return "closed";
     if (t.remaining != null && t.remaining <= 0) return "sold_out";
     return "on";
@@ -87,7 +90,7 @@
     if (!state.events.length) { box.innerHTML = '<p class="notice">2027 tickets are not on sale yet. Check back soon.</p>'; return; }
     var days = [], byDay = {};
     state.events.forEach(function (ev) {
-      var k = ev.starts_at ? dayKey(ev.starts_at) : "zz";
+      var k = ev.show_date_time === false ? "tba" : (ev.starts_at ? dayKey(ev.starts_at) : "zz");
       if (!byDay[k]) { byDay[k] = []; days.push(k); }
       byDay[k].push(ev);
     });
@@ -96,11 +99,11 @@
     days.forEach(function (k) {
       var first = byDay[k][0];
       html += '<section class="day" aria-labelledby="day-' + k + '"><h2 id="day-' + k + '">' +
-        (k === "zz" ? "<span>Any day</span>Passes and extras" : "<span>" + esc(fmtDay(first.starts_at).split(",")[0]) + "</span>" + esc(fmtDay(first.starts_at).split(", ").slice(1).join(", "))) + "</h2>";
+        (k === "tba" ? "<span>Date</span>To be announced" : k === "zz" ? "<span>Any day</span>Passes and extras" :"<span>" + esc(fmtDay(first.starts_at).split(",")[0]) + "</span>" + esc(fmtDay(first.starts_at).split(", ").slice(1).join(", "))) + "</h2>";
       byDay[k].forEach(function (ev) {
         html += '<article class="ev" aria-labelledby="ev-' + esc(ev.id) + '">' + (ev.image_url ? '<img src="' + esc(ev.image_url) + '" alt="">' : "") +
           '<div class="ev-h"><h3 id="ev-' + esc(ev.id) + '">' + esc(ev.title) + '</h3><div class="ev-meta">' +
-          [ev.starts_at ? fmtTime(ev.starts_at) + (ev.ends_at ? " - " + fmtTime(ev.ends_at) : "") : "", ev.venue || ""].filter(Boolean).map(esc).join(" &middot; ") +
+          [ev.starts_at && ev.show_date_time !== false ? fmtTime(ev.starts_at) + (ev.ends_at ? " - " + fmtTime(ev.ends_at) : "") : "", ev.venue || ""].filter(Boolean).map(esc).join(" &middot; ") +
           "</div>" + (ev.description ? '<p class="ev-desc">' + esc(ev.description) + "</p>" : "") + "</div>";
         ev.ticket_types.forEach(function (t) { html += typeRow(t); });
         html += "</article>";
@@ -109,6 +112,7 @@
     });
     box.innerHTML = html;
     refreshSteppers();
+    hook("catalog");
   }
   function typeRow(t) {
     var st = saleState(t), cur = t.currency;
@@ -152,11 +156,12 @@
     $("#cart-go").disabled = !!problem;
     $("#cart-go").setAttribute("aria-describedby", "cart-count");
     if (problem) $("#cart-count").textContent = problem;
+    hook("cart");
   }
   function cartProblem() {
     var addonOnly = Object.keys(state.cart).some(function (id) { var t = state.types[id]; return t && state.cart[id] > 0 && t.requires_parent; }) && !hasParent();
     if (addonOnly) return "Add-ons need a ticket in the same order";
-    return null;
+    return hook("problem") || null;
   }
   function changeQty(id, d) {
     var t = state.types[id]; if (!t) return;
@@ -164,7 +169,11 @@
     if (d > 0 && t.requires_parent && !hasParent()) return;
     if (q === (state.cart[id] || 0)) return;
     if (q) state.cart[id] = q; else delete state.cart[id];
-    if (d > 0 && window.AudrainTrack) AudrainTrack.event("add_to_cart", { value_cents: t.allin_cents, currency: t.currency, props: { ticket_type_id: id } });
+    if (d > 0 && window.AudrainTrack) {
+      /* Learn whether this ticket's event is a test/demo event (or has its own pixels) BEFORE the pixel event fires. */
+      var atc = function () { try { AudrainTrack.event("add_to_cart", { value_cents: t.allin_cents, currency: t.currency, props: { ticket_type_id: id, event_id: t.event_id } }); } catch (e) {} };
+      if (AudrainTrack.noteEvent && t.event_id) AudrainTrack.noteEvent(t.event_id).then(atc, atc); else atc();
+    }
     saveCart();
     refreshSteppers();
     say(t.name + ": " + q + " in cart. Total " + money(cartTotal()));
@@ -208,6 +217,12 @@
     var saved = {}; try { saved = JSON.parse(lsGet("aud_order_buyer") || "{}") || {}; } catch (e) {}
     if (!$("#b-name").value && saved.name) $("#b-name").value = saved.name;
     if (!$("#b-email").value && saved.email) $("#b-email").value = saved.email;
+    hook("details");
+  }
+  function estimate() {
+    var tax = 0, cur = "usd";
+    Object.keys(state.cart).forEach(function (id) { var t = state.types[id]; if (!t) return; cur = t.currency || cur; tax += Math.round((t.price_cents || 0) * (t.tax_rate_bp || 0) / 10000) * state.cart[id]; });
+    return { subtotal_cents: cartTotal(), tax_cents: tax, total_cents: cartTotal() + tax, currency: cur };
   }
   document.addEventListener("input", function (e) {
     var h = e.target.getAttribute && e.target.getAttribute("data-holder");
@@ -233,13 +248,21 @@
     err.hidden = true;
     var buyer = { email: $("#b-email").value.trim().toLowerCase(), name: $("#b-name").value.trim() };
     lsSet("aud_order_buyer", JSON.stringify(buyer));
+    var wantsNews = !!($("#b-news") && $("#b-news").checked);
     var btn = $("#go-pay"); btn.disabled = true;
     AudrainCheckout.open({ items: items(), promo: $("#b-promo").value.trim() || null, buyer: buyer }).then(function (r) {
       btn.disabled = false;
       if (r.status === "paid" || r.status === "free") {
         lsSet("aud_last_order", JSON.stringify({ order: r.order, buyer: buyer, at: Date.now() }));
-        state.cart = {}; state.names = {}; saveCart(); refreshSteppers();
+        if (wantsNews) { var oid = r.orderId || (r.order && r.order.order_id); if (oid) try { client.schema("tix").rpc("record_order_consent", { p_order: oid }).then(function () {}, function () {}); } catch (e) {} }
+        state.cart = {}; state.names = {}; saveCart(); refreshSteppers(); hook("ordered");
         return showDone(r.order, buyer, r.pass, r.pending);
+      }
+      if (r.status === "plan") {   /* installments: deposit paid, tickets follow under the release rule (web, test mode) */
+        lsSet("aud_last_order", JSON.stringify({ order: r.order, buyer: buyer, at: Date.now() }));
+        state.cart = {}; state.names = {}; saveCart(); refreshSteppers();
+        err.textContent = "Your payment plan is set up and your deposit was received. Your tickets are issued when the plan is paid in full. Reminders are sent before each payment."; err.hidden = false;
+        return;
       }
       if (r.status === "failed" && r.reason === "hold_expired") { err.textContent = "Your hold ended before payment. Check availability and try again."; err.hidden = false; }
       else if (r.status === "failed" && r.message) { err.textContent = r.message; err.hidden = false; }
@@ -265,6 +288,7 @@
       rows += '<tr><td colspan="2" style="font-size:13px;color:var(--muted)">Order ' + esc(String(order.order_id).slice(0, 8).toUpperCase()) + "</td></tr>";
     }
     $("#done-lines tbody").innerHTML = rows;
+    if (order && window.AudrainTrack && AudrainTrack.thankYou) try { AudrainTrack.thankYou(order); } catch (e) {}   // external thank-you link (off unless configured)
     if (pending && order) AudrainCheckout.waitForTickets(order.order_id).then(function (r) { if (r.found) { $("#done-sub").textContent = "Your tickets are ready."; startPass(r.pass); } });
     startPass(passData);
   }
@@ -341,11 +365,15 @@
     }).catch(function (e) { box.innerHTML = '<p class="notice err">Could not load tickets: ' + esc(e.message || "error") + "</p>"; });
   }
 
+  /* "Your privacy choices": tracking is opt-in. This opens the same Accept / Decline / Manage panel the first visit shows. */
   $("#optout").addEventListener("click", function (e) {
     e.preventDefault();
-    if (window.AudrainTrack) AudrainTrack.setConsent(false);
-    say("Done. We won't use cookies or share your activity for advertising on this device.");
-    e.target.textContent = "Opted out of sale/sharing";
+    if (window.AudrainTrack && AudrainTrack.openChoices) AudrainTrack.openChoices();
+    else say("Analytics and advertising tools are off unless you accept them.");
+  });
+  /* After an Accept the first page_view is replayed by track.js; replay the catalog view_content too so the first events arrive in order. */
+  if (window.AudrainTrack && AudrainTrack.onConsent) AudrainTrack.onConsent(function (st) {
+    if (st === "granted" && state.loaded && state.events) AudrainTrack.event("view_content", { props: { list: "catalog", events: state.events.length, after_consent: true } });
   });
 
   /* ---------- boot ---------- */
@@ -356,8 +384,39 @@
       auth: { storageKey: CFG.storageKey || "sb-concours-order", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit" }
     });
     window.ORDER_CLIENT = client;
-    if (window.AudrainTrack) { AudrainTrack.configure({ supabase: client, app: CFG.app }); AudrainTrack.pageView({ page: "order" }); }
+    if (window.AudrainTrack) { AudrainTrack.configure({ supabase: client, app: CFG.app, pixels: true }); AudrainTrack.pageView({ page: "order" }); }
     AudrainCheckout.configure({ supabase: client, app: CFG.app, functionsUrl: CFG.functionsUrl || CFG.url + "/functions/v1", anonKey: CFG.anon, termsUrl: "terms.html", refundUrl: "refund.html" });
+
+    /* Brand details (tix.brand_public, 17-brand-config.sql). The page already carries the Concours text, so a failed or offline load
+       changes nothing; a successful one swaps in the database values. */
+    try {
+      client.schema("tix").rpc("brand_public", { p_app: CFG.app }).then(function (r) {
+        var b = r && r.data; if (!b || !b.display_name) return;
+        var mk = $("#brand-mark"), ft = $("#brand-footer");
+        if (mk && mk.firstChild && mk.firstChild.nodeType === 3) mk.firstChild.nodeValue = b.display_name;
+        if (ft && b.footer_line) ft.textContent = b.footer_line;
+        AudrainCheckout.configure({ merchantDisplayName: b.display_name, statementDescriptor: b.statement_descriptor || undefined });
+        window.ORDER_BRAND = b;
+      }).catch(function () {});
+    } catch (e) {}
+
+    /* Eat with us (tix.eat_list, 21-eat-with-us.sql): shown on the confirmation page only when an offer is published. Any failure,
+       including the function not existing yet, leaves the panel hidden. Display only. */
+    try {
+      client.schema("tix").rpc("eat_list", { p_app: CFG.app }).then(function (r) {
+        var d = r && r.data, vs = d && d.venues; if (!vs || !vs.length) return;
+        var box = $("#eat-panel"); if (!box) return;
+        var ok = function (u) { return /^https:\/\/[^\s<>"]+$/i.test(String(u || "")); };
+        var terms = function (o) { return o ? (o.terms ? '<p class="hint">' + esc(o.terms) + "</p>" : "") + (o.how_to_redeem ? '<p class="hint"><b>How to claim:</b> ' + esc(o.how_to_redeem) + "</p>" : "") + (o.requires_ticket ? '<p class="hint">For Concours ticket holders.</p>' : "") : ""; };
+        var li = vs.filter(function (v) { return ok(v.url); }).map(function (v) {
+          var where = [v.area, v.address].filter(Boolean).join(" - ");
+          return '<li><a href="' + esc(v.url) + '" target="_blank" rel="noopener noreferrer">' + esc(v.name) + '<span class="sr"> (opens in a new tab)</span></a>' + (where ? " <small>" + esc(where) + "</small>" : "") + (v.offer ? "<br><b>" + esc(v.offer.title) + "</b>" + terms(v.offer) : "") + "</li>";
+        }).join("");
+        if (!li) return;
+        box.innerHTML = "<h2>Eat with us</h2>" + (d.offer ? '<p class="notice"><b>' + esc(d.offer.title) + "</b></p>" + terms(d.offer) : "") + '<ul class="steps" style="list-style:none;padding:0">' + li + "</ul>";
+        box.hidden = false;
+      }).catch(function () {});
+    } catch (e) {}
 
     var q = new URLSearchParams(location.search);
     if (location.hash === "#lookup") show("lookup", false);
@@ -377,6 +436,7 @@
       if (r.error) throw r.error;
       var n = normalize(r.data); state.events = n.events; state.types = n.types; state.loaded = true;
       Object.keys(state.cart).forEach(function (id) { if (!state.types[id]) delete state.cart[id]; });
+      if (window.AudrainTrack && AudrainTrack.noteEvent) Object.keys(state.cart).forEach(function (id) { var tt = state.types[id]; if (tt && tt.event_id) AudrainTrack.noteEvent(tt.event_id); });
       renderCatalog();
       if (window.AudrainTrack) AudrainTrack.event("view_content", { props: { list: "catalog", events: state.events.length } });
     }).catch(function (e) {
@@ -387,5 +447,6 @@
   window.addEventListener("hashchange", function () { if (location.hash === "#lookup") show("lookup"); });
   boot();
 
-  window.AudrainOrder = { state: state, normalize: normalize, saleState: saleState, maxFor: maxFor, items: items };   // test hooks
+  window.AudrainOrder = { state: state, normalize: normalize, saleState: saleState, maxFor: maxFor, items: items,
+    cartTotal: cartTotal, cartCount: cartCount, estimate: estimate, renderCatalog: renderCatalog, refreshSteppers: refreshSteppers, renderDetails: renderDetails, show: show, changeQty: changeQty, say: say };   // test hooks
 })();

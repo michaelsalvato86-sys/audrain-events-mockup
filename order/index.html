@@ -18,7 +18,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="in">
-    <a class="mark" href="./">Audrain Concours<small>Tickets 2027</small></a>
+    <a class="mark" id="brand-mark" href="./">Audrain Concours<small>Tickets 2027</small></a>
     <nav aria-label="Site"><a href="#lookup" data-go="lookup">Find my order</a></nav>
   </div>
 </header>
@@ -42,6 +42,7 @@
         <h2>Buyer</h2>
         <label class="field"><span>Full name</span><input id="b-name" name="name" autocomplete="name" required></label>
         <label class="field"><span>Email</span><input id="b-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="b-email-hint"><div class="hint" id="b-email-hint">Your confirmation and tickets go here. Use the same email in the Audrain app.</div></label>
+        <label class="check" style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input id="b-news" name="news" type="checkbox" style="margin-top:4px"><span>Email me Audrain Concours news and offers. Optional. You can unsubscribe at any time. <a href="privacy.html">Privacy</a></span></label>
         <label class="field"><span>Promo code (optional)</span><input id="b-promo" name="promo" autocomplete="off" autocapitalize="characters" aria-describedby="b-promo-hint"><div class="hint" id="b-promo-hint">Checked and applied at checkout.</div></label>
       </div>
       <div class="panel">
@@ -73,6 +74,7 @@
       <h2>Order</h2>
       <table class="sum" id="done-lines"><caption class="sr">Items in your order</caption><tbody></tbody></table>
     </div>
+    <div class="panel" id="eat-panel" hidden></div>
     <div class="panel">
       <h2>Get the app</h2>
       <ol class="steps">
@@ -99,9 +101,9 @@
     <nav aria-label="Policies">
       <a href="terms.html">Terms of sale</a><a href="refund.html">Refund policy</a><a href="privacy.html">Privacy</a>
       <a href="accessibility.html">Accessibility</a><a href="contact.html">Contact</a>
-      <a href="#" id="optout">Do not sell or share my info</a>
+      <a href="#" id="optout">Your privacy choices</a>
     </nav>
-    <p>Sold by the Concours Foundation, Newport, Rhode Island. Card statements show AUDRAIN CONCOURS.</p>
+    <p id="brand-footer">Sold by the Concours Foundation, Newport, Rhode Island. Card statements show AUDRAIN CONCOURS.</p>
   </footer>
 </main>
 
@@ -115,9 +117,16 @@
 
 <script>window.ORDER_CONFIG = {url:"https://jlqxorlegyqlpbnwroaz.supabase.co", anon:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpscXhvcmxlZ3lxbHBibndyb2F6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE1ODE1MTcsImV4cCI6MjEwNzE1NzUxN30.eOye3dMBepkoV_oOA3EbdGnyUH9VyyZ9yjbIRfJky4s", app:"concours", year:2027, storageKey:"sb-concours-order", tz:"America/New_York"}; // Supabase project audrain-events; the anon key is public by design, the database enforces every rule</script>
 <script src="../vendor/supabase-js/supabase.js"></script>
-<script src="../shared/track.js"></script>
+<script src="../shared/track.js?v=oi1127"></script>
 <script src="../shared/pass.js"></script>
 <script src="../shared/checkout.js"></script>
-<script src="order.js"></script>
+<script src="order.js?v=oi1127"></script>
+<script src="announce.js?v=ann1127"></script>
+<script src="storefront.js?v=bd1124"></script>
+<script src="smsdraft.js?v=sms1127"></script>
+<script src="installments.js?v=ip1127"></script>
+<script src="phone.js?v=ph1127"></script>
+<script src="queue.js?v=cx1124"></script>
+<script src="checkout-ui.js?v=cx1124"></script>
 </body>
 </html>
