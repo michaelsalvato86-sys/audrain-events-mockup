@@ -1,9 +1,9 @@
-// Staff app service worker (v11, 2026-10-29). The app shell and every library are pre-cached, so the app opens with no
+// Staff app service worker (v13, 2026-11-27). The app shell and every library are pre-cached, so the app opens with no
 // signal (cold start LIVE from the phone copy). Same-origin files: network first with a 4 s cap, then the cache (a weak
 // signal at the gate must not hang the app). Map tiles for the Fort Adams / Newport area are kept as they are viewed
 // (never fetched in bulk: OSM tile policy), up to TILE_MAX. Supabase and everything else cross-origin go straight to the network.
-const C='audrain-staff-v11', TILES='audrain-staff-tiles-v1', TILE_MAX=1500;
-const FILES=['./','./index.html','./demo.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./sb.js',
+const C='audrain-staff-v13', TILES='audrain-staff-tiles-v1', TILE_MAX=1500;
+const FILES=['./','./index.html','./demo.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./sb.js','./staff-hub.js',
   './vendor/supabase-js/supabase.js','./vendor/leaflet/leaflet.js','./vendor/jsqr/jsQR.js','./vendor/qrcode-generator/qrcode.js',
   '../shared/pass.js','../vendor/noble-ed25519/index.js'];
 const BOX={s:41.43,n:41.51,w:-71.37,e:-71.26};   // Newport: Fort Adams, Bellevue Ave, the harbor lots

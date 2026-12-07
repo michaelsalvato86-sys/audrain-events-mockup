@@ -173,6 +173,7 @@ h2{font-size:20px}
 <script src="vendor/supabase-js/supabase.js"></script>
 <script>window.SB_CONFIG = {url:"https://jlqxorlegyqlpbnwroaz.supabase.co", anon:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpscXhvcmxlZ3lxbHBibndyb2F6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE1ODE1MTcsImV4cCI6MjEwNzE1NzUxN30.eOye3dMBepkoV_oOA3EbdGnyUH9VyyZ9yjbIRfJky4s", app:"concours", storageKey:"sb-concours-staff", guest:false};</script>
 <script src="sb.js"></script>
+<script src="staff-hub.js"></script>
 <script src="../shared/pass.js"></script>
 <!-- Demo (sample data, no real gate codes) only behind ?demo=1; the live page never loads demo.js -->
 <script>window.STAFF_DEMO_MODE = /(?:^|[?&])demo=1(?:&|$)/.test(location.search); if(window.STAFF_DEMO_MODE) document.write('<script src="demo.js"><\/script>');</script>
@@ -197,7 +198,7 @@ h2{font-size:20px}
   <header class="top">
     <div class="row1">
       <div class="brand"><small>Audrain Concours</small>Staff</div>
-      <button class="who" type="button" id="whoBtn"><span class="sw"></span><span id="whoTxt">Staff</span></button>
+      <span style="display:flex;gap:8px;align-items:center"><button class="who" type="button" id="helpBtn" data-hub="helpctx" aria-label="Help" hidden style="padding:5px 12px;font-size:15px">?</button><button class="who" type="button" id="whoBtn"><span class="sw"></span><span id="whoTxt">Staff</span></button></span>
     </div>
   </header>
   <div class="demobar" id="demoBar" hidden>DEMO - sample data only, nothing here is real. <a href="./">Leave demo</a></div>
@@ -631,7 +632,7 @@ const buzz = pat => { try{ navigator.vibrate && navigator.vibrate(pat); }catch(e
 // ---------- Staff sign-in. The database decides who gets in (staff.join: invite list, then the domain check).
 function domainOk(email){ const d = (email.split("@")[1]||"").toLowerCase(); return STAFF_DOMAINS.some(x=>d===x || d.endsWith("."+x)); }
 function showGate(msg){ $("#appRoot").hidden = true; $("#gate").hidden = false; $("#gErr").textContent = msg || ""; $("#gPass").value = ""; $("#main").innerHTML = ""; setTimeout(()=>$("#gEmail").focus(), 50); }
-function enterApp(){ $("#gate").hidden = true; $("#appRoot").hidden = false; render(); }
+function enterApp(){ $("#gate").hidden = true; $("#appRoot").hidden = false; render(); try{ if(window.StaffHub) StaffHub.beat(); }catch(e){} }
 function signIn(ev){ ev.preventDefault(); doAuth(false); }
 let creating = false;
 async function doAuth(create){
@@ -858,7 +859,7 @@ async function reconnect(){
     await SB.ready; if(!SB.ok) return;
     if(!SB.user){ const r = await SB.client.auth.getSession(); SB.user = r && r.data && r.data.session ? r.data.session.user : null; }
     if(!SB.user){ if(!hasStoredSession()) toGate("Your sign-in has expired. Sign in again."); return; }
-    await goLive(); render(); toast("Back online. Synced.");
+    await goLive(); render(); toast("Back online. Synced."); try{ if(window.StaffHub) StaffHub.beat(); }catch(e){}
   }catch(e){ if(!isNetErr(e)){ console.warn("[staff] reconnect:", e.message); toGate(e.message); } }
   finally{ reconnecting = false; }
 }
@@ -1449,6 +1450,7 @@ async function flushScans(){
   if(ok+bad) toast(`Checked ${ok+bad} offline scan${ok+bad===1?"":"s"}: ${ok} valid, ${bad} problem${bad===1?"":"s"}`);
   if(Object.keys(synced).length) refreshBundle();
   if(state.tab==="gate") render();
+  try{ if(window.StaffHub) StaffHub.beat(); }catch(e){}   // heartbeat after a sync (1.1), never awaited
 }
 setInterval(()=>refreshBundle(), 5*60*1000);   // keep the offline badge list fresh while there is signal
 let resT = null;
@@ -1458,6 +1460,7 @@ function showResult(kind, r){
   el.style.background = bg; el.dataset.result = kind;
   el.innerHTML = `<div class="rk">${r && r.demo ? "Demo · " : ""}${r && r.offline ? "Offline · " : ""}${esc((GATES[state.gate]||{name:"Gate"}).name)}</div><h1>${h}</h1>${r && r.holder ? `<div class="rh">${esc(r.holder)}</div>` : ""}<div class="rd">${esc([r && r.type, r && r.serial].filter(Boolean).join(" · "))}${r && r.is_comp ? " · COMP" : ""}</div><div class="rs">${esc((r && r.msg) || sub)}</div><div class="rk">Lane today: ${laneN()}</div><button type="button" class="btn" data-resnext="1">Next guest</button>`;
   el.hidden = false; logScan(kind, r);
+  try{ if(window.StaffHub) StaffHub.zoneHint(kind, r); }catch(e){}   // informational only (1.1)
   buzz(kind==="valid" ? [60,40,60] : [300]);
   clearTimeout(resT); if(kind==="valid") resT = setTimeout(nextGuest, 2500);
   if(state.tab==="gate" && !SCAN) render();
@@ -1691,6 +1694,11 @@ function whoSheet(){
     const tn = LIVE.me.team ? teamInfo(LIVE.me.team).name : "No team yet";
     openSheet("Signed in", `<div><div class="ti">${esc(LIVE.me.name||LIVE.me.email)}</div><div class="sub">${esc(LIVE.me.email)} · ${esc(LIVE.me.role)}${LIVE.me.can_override ? " · override" : ""} · ${esc(tn)}</div></div>
       <div class="sub">${LIVE.cached ? "Offline: running on this phone's copy from " + esc(LIVE.at ? new Date(LIVE.at).toLocaleString("en-US",{timeZone:TZ, weekday:"short", hour:"numeric", minute:"2-digit"}) : "earlier") + "." : "Live and synced."}</div>
+      <button class="btn ghost" type="button" data-hub="help">Help</button>
+      <button class="btn ghost" type="button" data-hub="willcall">Guest list</button>
+      <button class="btn ghost" type="button" data-hub="pushon">Alerts on this phone</button>
+      <button class="btn ghost" type="button" data-hub="locshare">Location sharing</button>
+      <div class="sub">Staff app ${window.StaffHub ? esc(StaffHub.version + " (" + StaffHub.build + ")") : ""}</div>
       <button class="btn ghost" type="button" data-signout="1">Sign out</button>`);
     return;
   }
@@ -1804,6 +1812,7 @@ $("#gCreate").addEventListener("click", ()=>{ const row = $("#gNameRow"); if(row
 // ---------- Start. Demo (?demo=1): sample data, no back end. Otherwise STAFF_LOCK: a phone with a staff session and a
 // copy from an earlier visit opens LIVE from that copy at once (no waiting on the network, which may be a dead spot at
 // the gate) and syncs when the server answers; without a session, only the sign-in screen.
+try{ if(window.StaffHub) StaffHub.init({SB:window.SB, APP, TZ, DEVICE, DEMO, isLive, netUp, openSheet, getTab:()=>state.tab, gateCode:()=>gateCode(), gateZone:()=>((GATES[state.gate]||{}).zone||null)}); }catch(e){ console.warn("[staff] hub add-ons off:", e && e.message); }
 if(DEMO){
   if(D){ loadDemo(); if(!TEAMS[state.team]) state.team = "gates"; enterApp(); }
   else showGate("The demo could not load. Reload the page.");

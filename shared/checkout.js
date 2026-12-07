@@ -293,10 +293,21 @@
         if (finished) return;
         order = o;
         track("initiate_checkout", { value_cents: o.total_cents, currency: o.currency, order_id: o.order_id });
-        if (!o.total_cents) {
-          return rpc("tix", "finalize_free_order", { p_order_id: o.order_id }).then(function () { return afterPayment("free"); });
+        var proceed = function () {
+          if (!o.total_cents) {
+            return rpc("tix", "finalize_free_order", { p_order_id: o.order_id }).then(function () { return afterPayment("free"); });
+          }
+          return startPayment();
+        };
+        /* Optional add-on (order/phone.js, web order page only; backend/191-phone-gate.sql). Absent or no number typed = proceed exactly as before. A blocked number cancels the order. */
+        if (window.AudrainPhoneGate && typeof window.AudrainPhoneGate.after === "function") {
+          return Promise.resolve().then(function () { return window.AudrainPhoneGate.after(o, { rpc: rpc }); }).then(function (g) {
+            if (finished) return;
+            if (g && g.blocked) return failed(g.message || "We cannot complete this order online. Please contact the box office.", "phone_blocked");
+            return proceed();
+          }, function () { return proceed(); });
         }
-        return startPayment();
+        return proceed();
       }).catch(function (e) {
         if (finished) return;
         if (offlineError(e)) return offline(createOrder);
@@ -362,9 +373,13 @@
             '<div data-acx-payment></div>' +
             '<p class="acx-err" data-acx-err role="alert" hidden></p>' +
             '<button type="button" class="acx-pay" data-acx-paybtn>Pay ' + money(order.total_cents, order.currency) + "</button>" +
-            '<p class="acx-fine">Payments are processed by Stripe. Statement shows AUDRAIN CONCOURS. All sales are subject to the <a href="' + esc(cfg.termsUrl || "terms.html") + '" target="_blank" rel="noopener">terms</a> and <a href="' + esc(cfg.refundUrl || "refund.html") + '" target="_blank" rel="noopener">refund policy</a>.</p>'
+            '<p class="acx-fine">Payments are processed by Stripe. Statement shows ' + esc(cfg.statementDescriptor || "AUDRAIN CONCOURS") + '. All sales are subject to the <a href="' + esc(cfg.termsUrl || "terms.html") + '" target="_blank" rel="noopener">terms</a> and <a href="' + esc(cfg.refundUrl || "refund.html") + '" target="_blank" rel="noopener">refund policy</a>.</p>'
         }, "[data-acx-paybtn]");
         startHoldTimer();
+        /* Optional add-on (order/installments.js, web order page only). Absent or switched off = no change. Never blocks the normal payment. */
+        if (window.AudrainInstallments && typeof window.AudrainInstallments.mount === "function") {
+          try { window.AudrainInstallments.mount({ box: box, order: order, modal: modal, req: req, rpc: rpc, callFunction: callFunction, loadStripe: loadStripe, money: money, esc: esc, afterPayment: afterPayment, failed: failed, finish: finish }); } catch (e) {}
+        }
         var errEl = box.querySelector("[data-acx-err]"), payBtn = box.querySelector("[data-acx-paybtn]");
         var express = elements.create("expressCheckout", { buttonType: { applePay: "buy", googlePay: "buy" } });
         var payment = elements.create("payment", {
