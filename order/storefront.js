@@ -57,7 +57,7 @@
     var box = $("#b-news"); if (!box || !o || !o.checkbox_text) return;
     var sp = box.parentNode.querySelector("span"); if (!sp) return;
     sp.textContent = o.checkbox_text + " ";
-    var a = document.createElement("a"); a.href = "privacy.html"; a.textContent = "Privacy"; sp.appendChild(a);
+    var a = document.createElement("a"); a.href = "../privacy/"; a.textContent = "Privacy"; sp.appendChild(a);
     box.checked = false;
   }
 

@@ -387,7 +387,7 @@
   /* ---------- consent banner (Accept / Decline / Manage) and the "Your privacy choices" panel ---------- */
   var BASE = "";
   try { var cs = document.currentScript; if (cs && cs.src) BASE = cs.src.replace(/shared\/track\.js.*$/, ""); } catch (e) {}
-  function privacyUrl() { return BASE ? BASE + "order/privacy.html" : "order/privacy.html"; }
+  function privacyUrl() { return BASE ? BASE + "privacy/" : "../privacy/"; }
   function banner() { return document.getElementById("aud-consent"); }
   /* The banner is fixed to the bottom. Pages with their own fixed bottom bar (the order page's Checkout bar, the app's tab bar) are lifted above it while it is open,
      so nothing is ever covered or unreachable. */
@@ -404,7 +404,7 @@
     if (!document.getElementById("aud-consent-style")) {
       var s = document.createElement("style"); s.id = "aud-consent-style";
       s.textContent = "#aud-consent{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:var(--card,#fff);color:var(--ink,#1a1a1a);border-top:3px solid var(--gold,#b08d3c);box-shadow:0 -4px 18px rgba(0,0,0,.25);padding:12px 16px;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-height:45vh;overflow:auto}" +
-        "html.aud-consent-open .cartbar,html.aud-consent-open .tabs{bottom:var(--aud-ch,0px)!important}html.aud-consent-open body{padding-bottom:var(--aud-ch,0px)}" + +
+        "html.aud-consent-open .cartbar,html.aud-consent-open .tabs{bottom:var(--aud-ch,0px)!important}html.aud-consent-open body{padding-bottom:var(--aud-ch,0px)}" +
         "@media (prefers-color-scheme:dark){#aud-consent{background:var(--card,#1c1c1e);color:var(--ink,#f2f2f2)}}" +
         "#aud-consent .ac-in{max-width:760px;margin:0 auto}#aud-consent p{margin:0 0 8px}#aud-consent a{color:inherit;text-decoration:underline}" +
         "#aud-consent .ac-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:center}" +
