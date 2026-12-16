@@ -1,9 +1,9 @@
 // Network-first service worker (a cache-first worker froze phones on old versions). The cache is the offline fallback:
 // the pass, its device key (IndexedDB) and its signed credential (localStorage) then work with no signal.
-const C='audrain-events-v14';
+const C='audrain-events-v15';
 const FILES=['./','./index.html','./sb.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png',
   './photos/field.jpg','./photos/alfa.jpg','./photos/hilltop.jpg','./photos/lawn.jpg','./photos/stage.jpg','./photos/wine.jpg',
-  './shared/pass.js','./shared/track.js','./shared/checkout.js',
+  './order/leaflet.js','./shared/pass.js','./shared/track.js','./shared/checkout.js',
   './vendor/qrcode-generator/qrcode.js','./vendor/noble-ed25519/index.js','./vendor/supabase-js/supabase.js','./vendor/supabase-js/591.supabase.js'];
 // Third-party GETs worth keeping for offline use (Leaflet, the jsQR fallback, fonts). Never the API or Stripe.
 const CDN=/^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
