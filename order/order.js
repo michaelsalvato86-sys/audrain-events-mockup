@@ -275,6 +275,13 @@
   function passOf(p) { if (!p) return null; var x = p.pass || p; return x && (x.id || x.pass_id || x.serial) ? x : null; }
   function showDone(order, buyer, passData, pending) {
     show("done");
+    // B1: keep a confirmation address (?order=) and a copy in this browser so a refresh does not lose it.
+    try {
+      if (order && order.order_id && !pending) {
+        lsSet("aud_last_done", JSON.stringify({ order: order, buyer: buyer ? { email: buyer.email } : null, passData: passData, at: Date.now() }));
+        history.replaceState(null, "", location.pathname + "?order=" + encodeURIComponent(String(order.order_id).slice(0, 8)));
+      }
+    } catch (e) {}
     $("#done-sub").textContent = pending ? "Payment received. Your tickets are being issued - this page updates when they're ready." :
       "Confirmation sent to " + (buyer && buyer.email ? buyer.email : "your email") + ".";
     if (buyer && buyer.email) $("#done-email").textContent = buyer.email;
@@ -446,6 +453,14 @@
   }
   window.addEventListener("hashchange", function () { if (location.hash === "#lookup") show("lookup"); });
   boot();
+  // Reopen the last confirmation after a refresh when the address carries ?order= (same browser only; the app has the permanent copy).
+  try {
+    var qo = /[?&]order=([^&]+)/.exec(location.search), last = qo && JSON.parse(lsGet("aud_last_done") || "null");
+    if (last && last.order && String(last.order.order_id).slice(0, 8) === decodeURIComponent(qo[1]) && (Date.now() - last.at) < 14 * 864e5) {
+      var go = function () { if (window.AudrainPass && window.AudrainCheckout) showDone(last.order, last.buyer, last.passData, false); else setTimeout(go, 150); };
+      go();
+    }
+  } catch (e) {}
 
   window.AudrainOrder = { state: state, normalize: normalize, saleState: saleState, maxFor: maxFor, items: items,
     cartTotal: cartTotal, cartCount: cartCount, estimate: estimate, renderCatalog: renderCatalog, refreshSteppers: refreshSteppers, renderDetails: renderDetails, show: show, changeQty: changeQty, say: say };   // test hooks

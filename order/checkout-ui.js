@@ -306,7 +306,7 @@
       var t = types()[row.getAttribute("data-type")], p = t && t._cx_pkg; if (!p) return;
       style(); row.classList.add("cx-x"); $$(".cx-contents", row).forEach(function (n) { n.remove(); });
       var ul = el("ul", { "class": "cx-contents", "aria-label": "Included in " + t.name });
-      (p.lines || []).forEach(function (l) { ul.appendChild(el("li", {}, (l.qty || 1) + " x " + String(l.name || "Item") + (l.is_addon ? " (add-on)" : ""))); });
+      (p.lines || []).forEach(function (l) { ul.appendChild(el("li", {}, (l.qty || 1) + " x " + String(l.name || "Item") + (l.is_addon && !/add-on/i.test(String(l.name || "")) ? " (add-on)" : ""))); });
       if (p.savings_cents > 0) ul.appendChild(el("li", {}, "You save " + money(p.savings_cents) + " compared with buying these separately."));
       $(".tt-info", row).appendChild(ul);
     });

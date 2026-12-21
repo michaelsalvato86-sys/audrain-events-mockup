@@ -124,7 +124,7 @@ select{border:1px solid var(--line);background:var(--surface);color:var(--fg);bo
 .card .d{font-size:12.5px;color:var(--muted);flex:1}
 .card .p{font-family:var(--display);font-size:19px}
 
-.mapbox{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+.mapbox{position:relative;z-index:0;isolation:isolate;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
 .leaflet-attribution-flag{display:none!important}
 .venue{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .addr{font-size:12.5px;color:var(--muted)}
@@ -335,7 +335,7 @@ details summary{cursor:pointer}
 <style>/* Leaflet 1.9.4 */
 .leaflet-image-layer,.leaflet-layer,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-pane,.leaflet-pane>canvas,.leaflet-pane>svg,.leaflet-tile,.leaflet-tile-container,.leaflet-zoom-box{position:absolute;left:0;top:0}.leaflet-container{overflow:hidden}.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile{-webkit-user-select:none;-moz-user-select:none;user-select:none;-webkit-user-drag:none}.leaflet-tile::selection{background:0 0}.leaflet-safari .leaflet-tile{image-rendering:-webkit-optimize-contrast}.leaflet-safari .leaflet-tile-container{width:1600px;height:1600px;-webkit-transform-origin:0 0}.leaflet-marker-icon,.leaflet-marker-shadow{display:block}.leaflet-container .leaflet-overlay-pane svg{max-width:none!important;max-height:none!important}.leaflet-container .leaflet-marker-pane img,.leaflet-container .leaflet-shadow-pane img,.leaflet-container .leaflet-tile,.leaflet-container .leaflet-tile-pane img,.leaflet-container img.leaflet-image-layer{max-width:none!important;max-height:none!important;width:auto;padding:0}.leaflet-container img.leaflet-tile{mix-blend-mode:plus-lighter}.leaflet-container.leaflet-touch-zoom{-ms-touch-action:pan-x pan-y;touch-action:pan-x pan-y}.leaflet-container.leaflet-touch-drag{-ms-touch-action:pinch-zoom;touch-action:none;touch-action:pinch-zoom}.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom{-ms-touch-action:none;touch-action:none}.leaflet-container{-webkit-tap-highlight-color:transparent}.leaflet-container a{-webkit-tap-highlight-color:rgba(51,181,229,.4)}.leaflet-tile{filter:inherit;visibility:hidden}.leaflet-tile-loaded{visibility:inherit}.leaflet-zoom-box{width:0;height:0;-moz-box-sizing:border-box;box-sizing:border-box;z-index:800}.leaflet-overlay-pane svg{-moz-user-select:none}.leaflet-pane{z-index:400}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-shadow-pane{z-index:500}.leaflet-marker-pane{z-index:600}.leaflet-tooltip-pane{z-index:650}.leaflet-popup-pane{z-index:700}.leaflet-map-pane canvas{z-index:100}.leaflet-map-pane svg{z-index:200}.leaflet-vml-shape{width:1px;height:1px}.lvml{behavior:url(#default#VML);display:inline-block;position:absolute}.leaflet-control{position:relative;z-index:800;pointer-events:visiblePainted;pointer-events:auto}.leaflet-bottom,.leaflet-top{position:absolute;z-index:1000;pointer-events:none}.leaflet-top{top:0}.leaflet-right{right:0}.leaflet-bottom{bottom:0}.leaflet-left{left:0}.leaflet-control{float:left;clear:both}.leaflet-right .leaflet-control{float:right}.leaflet-top .leaflet-control{margin-top:10px}.leaflet-bottom .leaflet-control{margin-bottom:10px}.leaflet-left .leaflet-control{margin-left:10px}.leaflet-right .leaflet-control{margin-right:10px}.leaflet-fade-anim .leaflet-popup{opacity:0;-webkit-transition:opacity .2s linear;-moz-transition:opacity .2s linear;transition:opacity .2s linear}.leaflet-fade-anim .leaflet-map-pane .leaflet-popup{opacity:1}.leaflet-zoom-animated{-webkit-transform-origin:0 0;-ms-transform-origin:0 0;transform-origin:0 0}svg.leaflet-zoom-animated{will-change:transform}.leaflet-zoom-anim .leaflet-zoom-animated{-webkit-transition:-webkit-transform .25s cubic-bezier(0,0,.25,1);-moz-transition:-moz-transform .25s cubic-bezier(0,0,.25,1);transition:transform .25s cubic-bezier(0,0,.25,1)}.leaflet-pan-anim .leaflet-tile,.leaflet-zoom-anim .leaflet-tile{-webkit-transition:none;-moz-transition:none;transition:none}.leaflet-zoom-anim .leaflet-zoom-hide{visibility:hidden}.leaflet-interactive{cursor:pointer}.leaflet-grab{cursor:-webkit-grab;cursor:-moz-grab;cursor:grab}.leaflet-crosshair,.leaflet-crosshair .leaflet-interactive{cursor:crosshair}.leaflet-control,.leaflet-popup-pane{cursor:auto}.leaflet-dragging .leaflet-grab,.leaflet-dragging .leaflet-grab .leaflet-interactive,.leaflet-dragging .leaflet-marker-draggable{cursor:move;cursor:-webkit-grabbing;cursor:-moz-grabbing;cursor:grabbing}.leaflet-image-layer,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-pane>svg path,.leaflet-tile-container{pointer-events:none}.leaflet-image-layer.leaflet-interactive,.leaflet-marker-icon.leaflet-interactive,.leaflet-pane>svg path.leaflet-interactive,svg.leaflet-image-layer.leaflet-interactive path{pointer-events:visiblePainted;pointer-events:auto}.leaflet-container{background:#ddd;outline-offset:1px}.leaflet-container a{color:#0078a8}.leaflet-zoom-box{border:2px dotted #38f;background:rgba(255,255,255,.5)}.leaflet-container{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif;font-size:12px;font-size:.75rem;line-height:1.5}.leaflet-bar{box-shadow:0 1px 5px rgba(0,0,0,.65);border-radius:4px}.leaflet-bar a{background-color:#fff;border-bottom:1px solid #ccc;width:26px;height:26px;line-height:26px;display:block;text-align:center;text-decoration:none;color:#000}.leaflet-bar a,.leaflet-control-layers-toggle{background-position:50% 50%;background-repeat:no-repeat;display:block}.leaflet-bar a:focus,.leaflet-bar a:hover{background-color:#f4f4f4}.leaflet-bar a:first-child{border-top-left-radius:4px;border-top-right-radius:4px}.leaflet-bar a:last-child{border-bottom-left-radius:4px;border-bottom-right-radius:4px;border-bottom:none}.leaflet-bar a.leaflet-disabled{cursor:default;background-color:#f4f4f4;color:#bbb}.leaflet-touch .leaflet-bar a{width:30px;height:30px;line-height:30px}.leaflet-touch .leaflet-bar a:first-child{border-top-left-radius:2px;border-top-right-radius:2px}.leaflet-touch .leaflet-bar a:last-child{border-bottom-left-radius:2px;border-bottom-right-radius:2px}.leaflet-control-zoom-in,.leaflet-control-zoom-out{font:bold 18px 'Lucida Console',Monaco,monospace;text-indent:1px}.leaflet-touch .leaflet-control-zoom-in,.leaflet-touch .leaflet-control-zoom-out{font-size:22px}.leaflet-control-layers{box-shadow:0 1px 5px rgba(0,0,0,.4);background:#fff;border-radius:5px}.leaflet-control-layers-toggle{background-image:url(images/layers.png);width:36px;height:36px}.leaflet-retina .leaflet-control-layers-toggle{background-image:url(images/layers-2x.png);background-size:26px 26px}.leaflet-touch .leaflet-control-layers-toggle{width:44px;height:44px}.leaflet-control-layers .leaflet-control-layers-list,.leaflet-control-layers-expanded .leaflet-control-layers-toggle{display:none}.leaflet-control-layers-expanded .leaflet-control-layers-list{display:block;position:relative}.leaflet-control-layers-expanded{padding:6px 10px 6px 6px;color:#333;background:#fff}.leaflet-control-layers-scrollbar{overflow-y:scroll;overflow-x:hidden;padding-right:5px}.leaflet-control-layers-selector{margin-top:2px;position:relative;top:1px}.leaflet-control-layers label{display:block;font-size:13px;font-size:1.08333em}.leaflet-control-layers-separator{height:0;border-top:1px solid #ddd;margin:5px -10px 5px -6px}.leaflet-default-icon-path{background-image:url(images/marker-icon.png)}.leaflet-container .leaflet-control-attribution{background:#fff;background:rgba(255,255,255,.8);margin:0}.leaflet-control-attribution,.leaflet-control-scale-line{padding:0 5px;color:#333;line-height:1.4}.leaflet-control-attribution a{text-decoration:none}.leaflet-control-attribution a:focus,.leaflet-control-attribution a:hover{text-decoration:underline}.leaflet-attribution-flag{display:inline!important;vertical-align:baseline!important;width:1em;height:.6669em}.leaflet-left .leaflet-control-scale{margin-left:5px}.leaflet-bottom .leaflet-control-scale{margin-bottom:5px}.leaflet-control-scale-line{border:2px solid #777;border-top:none;line-height:1.1;padding:2px 5px 1px;white-space:nowrap;-moz-box-sizing:border-box;box-sizing:border-box;background:rgba(255,255,255,.8);text-shadow:1px 1px #fff}.leaflet-control-scale-line:not(:first-child){border-top:2px solid #777;border-bottom:none;margin-top:-2px}.leaflet-control-scale-line:not(:first-child):not(:last-child){border-bottom:2px solid #777}.leaflet-touch .leaflet-bar,.leaflet-touch .leaflet-control-attribution,.leaflet-touch .leaflet-control-layers{box-shadow:none}.leaflet-touch .leaflet-bar,.leaflet-touch .leaflet-control-layers{border:2px solid rgba(0,0,0,.2);background-clip:padding-box}.leaflet-popup{position:absolute;text-align:center;margin-bottom:20px}.leaflet-popup-content-wrapper{padding:1px;text-align:left;border-radius:12px}.leaflet-popup-content{margin:13px 24px 13px 20px;line-height:1.3;font-size:13px;font-size:1.08333em;min-height:1px}.leaflet-popup-content p{margin:17px 0;margin:1.3em 0}.leaflet-popup-tip-container{width:40px;height:20px;position:absolute;left:50%;margin-top:-1px;margin-left:-20px;overflow:hidden;pointer-events:none}.leaflet-popup-tip{width:17px;height:17px;padding:1px;margin:-10px auto 0;pointer-events:auto;-webkit-transform:rotate(45deg);-moz-transform:rotate(45deg);-ms-transform:rotate(45deg);transform:rotate(45deg)}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#fff;color:#333;box-shadow:0 3px 14px rgba(0,0,0,.4)}.leaflet-container a.leaflet-popup-close-button{position:absolute;top:0;right:0;border:none;text-align:center;width:24px;height:24px;font:16px/24px Tahoma,Verdana,sans-serif;color:#757575;text-decoration:none;background:0 0}.leaflet-container a.leaflet-popup-close-button:focus,.leaflet-container a.leaflet-popup-close-button:hover{color:#585858}.leaflet-popup-scrolled{overflow:auto}.leaflet-oldie .leaflet-popup-content-wrapper{-ms-zoom:1}.leaflet-oldie .leaflet-popup-tip{width:24px;margin:0 auto}.leaflet-oldie .leaflet-control-layers,.leaflet-oldie .leaflet-control-zoom,.leaflet-oldie .leaflet-popup-content-wrapper,.leaflet-oldie .leaflet-popup-tip{border:1px solid #999}.leaflet-div-icon{background:#fff;border:1px solid #666}.leaflet-tooltip{position:absolute;padding:6px;background-color:#fff;border:1px solid #fff;border-radius:3px;color:#222;white-space:nowrap;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.4)}.leaflet-tooltip.leaflet-interactive{cursor:pointer;pointer-events:auto}.leaflet-tooltip-bottom:before,.leaflet-tooltip-left:before,.leaflet-tooltip-right:before,.leaflet-tooltip-top:before{position:absolute;pointer-events:none;border:6px solid transparent;background:0 0;content:""}.leaflet-tooltip-bottom{margin-top:6px}.leaflet-tooltip-top{margin-top:-6px}.leaflet-tooltip-bottom:before,.leaflet-tooltip-top:before{left:50%;margin-left:-6px}.leaflet-tooltip-top:before{bottom:0;margin-bottom:-12px;border-top-color:#fff}.leaflet-tooltip-bottom:before{top:0;margin-top:-12px;margin-left:-6px;border-bottom-color:#fff}.leaflet-tooltip-left{margin-left:-6px}.leaflet-tooltip-right{margin-left:6px}.leaflet-tooltip-left:before,.leaflet-tooltip-right:before{top:50%;margin-top:-6px}.leaflet-tooltip-left:before{right:0;margin-right:-12px;border-left-color:#fff}.leaflet-tooltip-right:before{left:0;margin-left:-12px;border-right-color:#fff}@media print{.leaflet-control{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="order/leaflet.js"></script>
 
 </head>
 <body>
@@ -382,7 +382,7 @@ details summary{cursor:pointer}
 <!-- Shared pieces (contract: audrain-apps/docs/2027-BUILD-CONTRACT.md). Each is feature-detected below. -->
 <script src="vendor/qrcode-generator/qrcode.js"></script>
 <script src="shared/pass.js"></script>
-<script src="shared/track.js?v=oi1127"></script>
+<script src="shared/track.js?v=jr1210"></script>
 <script src="shared/checkout.js"></script>
 <script>
 (function(){
@@ -509,7 +509,7 @@ const STOPS = {
   belcourt: {name:"Belcourt", ll:[41.45716,-71.3069], note:"657 Bellevue Ave"},
   rough: {name:"Rough Point", ll:[41.45529,-71.3053], note:"680 Bellevue Ave"},
   brenton: {name:"Brenton Point State Park", ll:[41.45192,-71.35412], note:"Ocean Drive"},
-  fort: {name:"Fort Adams", ll:[41.47577,-71.33876], note:"80 Fort Adams Dr"},
+  fort: {name:"Fort Adams", ll:[41.47577,-71.33876], note:"90 Fort Adams Dr"},
   reef: {name:"The Reef", ll:[41.48655,-71.31548], note:"Bowen's Wharf"},
   faxon: {name:"Faxon"}, hotels: {name:"Hotels"}, parking: {name:"Parking"}
 };
@@ -526,7 +526,7 @@ const TROLLEY = [
 const LOTS = [
   {id:"eastons", name:"Easton's Beach", addr:"175 Memorial Blvd, Newport", ll:[41.48869,-71.28994], days:{"2026-10-01":["10:00","20:00"],"2026-10-02":["08:00","18:00"],"2026-10-03":["08:00","16:00"]}},
   {id:"brenton", name:"Brenton Point State Park", addr:"Ocean Drive, Newport", ll:[41.45192,-71.35412], days:{"2026-10-02":["10:00","17:00"]}},
-  {id:"fortlot", name:"Fort Adams", addr:"80 Fort Adams Dr, Newport", ll:[41.47752,-71.33621], days:{"2026-10-03":["07:00","16:00"],"2026-10-04":["05:00","16:00"]}}
+  {id:"fortlot", name:"Fort Adams", addr:"90 Fort Adams Dr, Newport", ll:[41.47752,-71.33621], days:{"2026-10-03":["07:00","16:00"],"2026-10-04":["05:00","16:00"]}}
 ];
 const FERRY = {days:["2026-10-03","2026-10-04"], from:[{name:"Ann Street Pier", ll:[41.48334,-71.31501]},{name:"Perrotti Park", ll:[41.48901,-71.31711]},{name:"Jamestown"}], code:"AUDRAIN26", seller:"Cruise RI"};
 
@@ -540,6 +540,8 @@ const minPrice = p => Math.min(...p.v.filter(v=>v.a).map(v=>v.p));
 const PARTNERS = [["A. Lange & Söhne","Presents the Audrain Newport Concours d'Elegance","main"],["Bank of America","Presents The Gathering","gathering"],["Broad Arrow","Presents the Casino Royale Gala; Broad Arrow Auctions","gala"],["The Macallan","Hosts Whisky by the Water","whisky"]];
 const KIND_NAME = {ticket:"Ticket", admission:"Admission", membership:"Membership", addon:"Add-on", parking:"Parking", merch:"Merch", hospitality:"Hospitality", seminar:"Seminar"};
 const PARENT_KINDS = ["ticket","admission","membership"];
+// A lot status that has not been updated in 12 hours is shown as unknown, never as live.
+const lotStale = l => !!l.updated_at && (Date.now() - Date.parse(l.updated_at)) > 12*3600*1000;
 const LOT_STATUS = {open:"Open", filling:"Filling up", full:"Full", closed:"Closed"};
 
 // ---------- helpers
@@ -652,7 +654,7 @@ function applyCatalog(){
   LIVE_SCHEDULE = rows.length>0; EVENTS = LIVE_SCHEDULE ? rows : SAMPLE_EVENTS;
   DAYS = [...new Set(EVENTS.map(e=>e.d))].sort();
   if(!DAYS.includes(state.day)) state.day = DAYS[0];
-  if(!DAYS.includes(state.mapDay)) state.mapDay = DAYS.includes("2026-10-03") ? "2026-10-03" : DAYS[0];
+  if(!DAYS.includes(state.mapDay)) state.mapDay = state.day;
 }
 async function refreshCatalog(){
   if(!window.SB) return; await SB.ready; if(!SB.ok) return;
@@ -724,7 +726,7 @@ function buyBlock(inSheet){
   const n = state.cart.reduce((a,l)=>a+l.qty,0);
   return `<section class="section" aria-label="Buy"><div class="section-head"><h2>Buy</h2>${n ? `<button class="link" type="button" data-cart="1">Cart (${n})</button>` : ""}</div>
     ${groups.map(([label, f])=>{ const ts = types.filter(f); return ts.length ? `<h3>${label}</h3><div class="cards">${ts.map(typeCard).join("")}</div>` : ""; }).join("")}
-    ${inSheet ? "" : `<p class="price">Prices are confirmed by the box office at checkout, with any promo, tax and fees, before you pay.</p>`}</section>`;
+    ${inSheet ? "" : `<p class="price">Prices shown include all mandatory fees. Sales tax, where it applies, is added at checkout.</p>`}</section>`;
 }
 function soonBlock(){
   return `<section class="section" aria-label="Buy"><div class="section-head"><h2>Buy</h2></div>
@@ -767,7 +769,7 @@ function cartSheet(note){
         <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${Array.from({length:l.qty},(_,k)=>`<label class="price" for="hn-${j}-${k}">Ticket ${k+1}</label><input class="inp" id="hn-${j}-${k}" data-hn="${j}:${k}" autocomplete="${k===0?"name":"off"}" value="${esc((l.names||[])[k]||"")}">`).join("")}</div></details>` : ""}`).join("")}</div>
     <label class="price" for="promoIn">Promo code</label><input class="inp" id="promoIn" autocomplete="off" autocapitalize="characters" value="${esc(state.promo)}">
     <div class="sumline"><span>Estimated subtotal</span><b>${cents(sub)}</b></div>
-    <p class="rail">The box office confirms the total with any promo, tax and fees on the next step, before you pay. Tickets are held for 15 minutes while you pay.</p>
+    <p class="rail">Prices shown include all mandatory fees. Sales tax, where it applies, is added at checkout, and you see the total before you pay. Tickets are held for 15 minutes while you pay.</p>
     <div class="price" id="cartMsg" role="status"></div>
     <button class="pay" type="button" data-checkout="1" ${blocked ? "disabled" : ""}>Check out</button>
     ${sbOn() && SB.isGuest() ? `<p class="rail">You can check out as a guest. <button class="link" type="button" data-signin="1">Sign in</button> to keep your pass if you change phones.</p>` : ""}
@@ -777,8 +779,15 @@ let checkoutReady = false;
 async function configureCheckout(){
   if(checkoutReady) return true;
   if(window.SB) await SB.ready;
-  try{ AudrainCheckout.configure({supabase: window.SB ? SB.client : null, app:APP, functionsUrl:FUNCTIONS_URL, anonKey:SBC.anon, returnUrl:hereUrl()}); checkoutReady = true; }catch(e){ console.warn("[checkout]", e.message); }
+  try{ AudrainCheckout.configure({supabase: window.SB ? SB.client : null, app:APP, functionsUrl:FUNCTIONS_URL, anonKey:SBC.anon, returnUrl:hereUrl(), termsUrl:"order/terms.html", refundUrl:"order/refund.html"}); checkoutReady = true; }catch(e){ console.warn("[checkout]", e.message); }
   return checkoutReady;
+}
+let guestEmail = "";
+function askEmailSheet(){
+  openSheet("Where should we send your receipt?", `<p class="price">We email your receipt and a link to your tickets, so you can find them again if you lose this phone or clear your browser.</p>
+    <label class="price" for="ckEmail">Email</label><input class="inp" id="ckEmail" type="email" inputmode="email" autocomplete="email" value="${esc(guestEmail)}">
+    <p class="rail" id="ckMsg" role="status"></p>
+    <div class="sheetfoot"><button class="buy ghost" type="button" data-close="1">Cancel</button><button class="buy" type="button" data-ckgo="1">Continue to payment</button></div>`);
 }
 async function doCheckout(){
   const lines = state.cart.map(l=>({l, t:typeById(l.id)})).filter(x=>x.t && x.l.qty>0);
@@ -791,7 +800,8 @@ async function doCheckout(){
   const C = window.AudrainCheckout;
   if(!C || typeof C.open!=="function"){ paymentsSoon(); return; }
   await configureCheckout();
-  const email = window.SB && SB.email ? SB.email() : null;
+  const email = (window.SB && SB.email ? SB.email() : null) || guestEmail || null;
+  if(!email){ askEmailSheet(); return; }
   const req = {items, promo:(state.promo||"").trim() || null, attribution:attribution()};
   if(email) req.buyer = {email};
   closeSheet();
@@ -802,6 +812,8 @@ async function doCheckout(){
     state.cart = []; state.promo = ""; saveCart();
     toast(res.pending ? "Payment received. Your tickets are on their way to your pass." : "You're all set. Your tickets are on your pass.");
     go("tickets"); refreshPass(); refreshOrders();
+    openSheet("You're going", `<p><b>Thank you. Your order is complete.</b></p><p>${res.pending ? "Payment received. Your tickets are on their way to your pass." : "Your tickets are on your pass in the Tickets tab."} Show the entry code at the gate.</p>${window.SB && SB.email && SB.email() ? "" : `<p class="rail">Sign in with your email so you can find this pass again on another phone.</p>`}
+      <div class="sheetfoot"><button class="buy" type="button" data-close="1">Done</button></div>`);
   } else if(st==="not_configured") cartSheet("Payments open soon. Nothing was charged, and your cart is saved on this phone.");
   else if(st==="failed") cartSheet(res.reason==="hold_expired" ? "Your 15-minute hold ended. Nothing was charged. Check out again to see what's available." : "That didn't go through. Nothing was charged. " + esc(res.message || ""));
 }
@@ -821,6 +833,13 @@ function admissionSheet(){
 }
 
 // ---------- event detail (view_content)
+function shareEvent(id){
+  const e = EVENTS.find(x=>x.id===id); if(!e) return;
+  const url = location.origin + location.pathname + "#event-" + encodeURIComponent(id);
+  if(navigator.share){ navigator.share({title:e.title, url}).catch(()=>{}); return; }
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(()=>toast("Link copied"), ()=>toast(url)); return; }
+  toast(url);
+}
 function eventDetail(id){
   const e = EVENTS.find(x=>x.id===id); if(!e) return;
   const v = VENUES[e.v] || VENUES.tba, dp = dayParts(e.d), on = state.saved.has(e.id) || booked(e);
@@ -842,6 +861,7 @@ function eventDetail(id){
       ${v.ll ? `<button class="buy ghost" type="button" data-venuemap="${esc(e.v)}">Show on map</button>` : ""}
       ${v.addr ? `<a class="buy ghost" href="${gmaps(v.name + ", " + v.addr)}" target="_blank" rel="noopener">Directions<span class="sr"> (opens Google Maps)</span></a>` : ""}
       <button class="buy ghost" type="button" data-ics="${esc(e.id)}">Add to calendar</button>
+      <button class="buy ghost" type="button" data-share="${esc(e.id)}">Share</button>
     </div>
     <div class="sheetfoot"><button class="buy ghost" type="button" data-close="1">Close</button></div>`);
 }
@@ -956,8 +976,8 @@ const views = {
       </div>
       <section class="section"><h2>Settings</h2><div>
         ${prefSwitch("remind","Event reminders","30 minutes before anything you've saved")}
-        ${prefSwitch("changes","Schedule changes","Time, venue or weather changes to your events")}
-        ${prefSwitch("weather","Weather and safety","Always sent during the event")}
+        ${prefSwitch("changes","Schedule changes","Time or venue changes to your saved events")}
+        ${prefSwitch("weather","Weather and safety","Severe weather and safety notices during the event")}
         ${prefSwitch("offers","On-sale news","When tickets go on sale")}
       </div></section>
       <button class="buy" type="button" data-notifon="1" style="padding:11px">Turn on phone notifications</button>
@@ -1211,18 +1231,21 @@ async function refreshOrders(){
   catch(e){ console.warn("[orders]", e.message); }
 }
 const ORDER_ST = {paid:["Paid","ok"], comp:["Complimentary","ok"], free:["Free","ok"], pending:["Pending","pend"], failed:["Not completed","bad"], expired:["Expired","bad"], refunded:["Refunded","rx"], partially_refunded:["Part refunded","rx"], cancelled:["Cancelled","bad"]};
+// An unpaid order older than its 15-minute hold is not a purchase: show it as "Not completed" and never as a receipt.
+const orderStatus = o => (o.status==="pending" && o.at && Date.now()-Date.parse(o.at) > 20*60*1000) ? "failed" : o.status;
 function ordersSection(){
   const os = state.orders;
   if(!os) return "";
   return `<section class="section"><div class="section-head"><h2>Orders</h2><span class="price">${os.length}</span></div>
-    ${os.length ? `<div class="orders">${os.map(o=>{ const st = ORDER_ST[o.status] || [o.status, ""]; const n = o.lines.reduce((a,l)=>a+l.qty,0);
+    ${os.length ? `<div class="orders">${os.map(o=>{ const st = ORDER_ST[orderStatus(o)] || [o.status, ""]; const n = o.lines.reduce((a,l)=>a+l.qty,0);
       return `<button type="button" class="ocard" data-receipt="${esc(o.id)}"><div><div class="t">${o.at ? new Date(o.at).toLocaleDateString("en-US",{month:"short", day:"numeric", year:"numeric"}) : "Order"}<span class="st ${st[1]}">${esc(st[0])}</span></div><div class="s">Order ${esc(o.id.slice(0,8).toUpperCase())} · ${n} item${n===1?"":"s"} · ${cents(o.total)}</div></div><span class="chev" aria-hidden="true">›</span></button>`; }).join("")}</div>`
       : `<div class="notice">No orders yet.</div>`}</section>`;
 }
 function receiptSheet(id){
   const o = (state.orders || []).find(x=>x.id===id); if(!o) return;
-  const st = ORDER_ST[o.status] || [o.status, ""];
-  openSheet("Receipt", `<div><div class="title">Audrain Concours</div><div class="price">Order ${esc(o.id)}</div><div class="price">${o.at ? new Date(o.at).toLocaleString("en-US",{dateStyle:"medium", timeStyle:"short"}) : ""} <span class="st ${st[1]}">${esc(st[0])}</span></div></div>
+  const st = ORDER_ST[orderStatus(o)] || [o.status, ""];
+  const unpaid = ["failed","expired","cancelled","pending"].includes(orderStatus(o));
+  openSheet(unpaid ? "Order not completed" : "Receipt", `<div><div class="title">Audrain Concours</div><div class="price">Order ${esc(o.id)}</div><div class="price">${o.at ? new Date(o.at).toLocaleString("en-US",{dateStyle:"medium", timeStyle:"short"}) : ""} <span class="st ${st[1]}">${esc(st[0])}</span></div></div>
     <div>${o.lines.map(l=>`<div class="qline"><div><div class="title">${esc(l.name)}</div><div class="price">${l.qty} × ${cents(l.unit)}</div></div><b>${cents(l.unit*l.qty)}</b></div>`).join("") || `<p class="price">Line details aren't available for this order.</p>`}</div>
     <div class="sumline"><span>Subtotal</span><span>${cents(o.subtotal)}</span></div>
     ${o.discount ? `<div class="sumline"><span>Discount${o.promo ? " (" + esc(o.promo) + ")" : ""}</span><span>−${cents(o.discount)}</span></div>` : ""}
@@ -1230,7 +1253,7 @@ function receiptSheet(id){
     ${o.fees ? `<div class="sumline"><span>Fees</span><span>${cents(o.fees)}</span></div>` : ""}
     <div class="total"><span>Total</span><span>${cents(o.total)}</span></div>
     ${o.method ? `<p class="price">Paid with ${esc(o.method)}</p>` : ""}
-    <p class="rail">Charged by the Concours Foundation. Statement descriptor: AUDRAIN CONCOURS.</p>
+    ${unpaid ? `<p class="rail">This order was not completed and you were not charged.</p>` : `<p class="rail">Charged by the Concours Foundation. Statement descriptor: AUDRAIN CONCOURS.</p>`}
     <div class="sheetfoot"><button class="buy ghost" type="button" data-print="1">Print</button><button class="buy" type="button" data-close="1">Done</button></div>`);
 }
 
@@ -1252,7 +1275,7 @@ async function liveSend(id){
   try{
     const r = await SB.rpc("tix","send_ticket",{p_ticket_id:id, p_to_email:e});
     const code = `CONCOURS-CLAIM:${r.serial}:${r.claim_token}`, link = hereUrl() + "#claim-" + r.serial + ":" + r.claim_token;
-    openSheet("Ticket sent", `<p>${esc(r.serial)} now waits for <b>${esc(e)}</b>. Send them this link, or let them scan the code.</p>
+    openSheet("Ticket sent", `<p>${esc(r.serial)} is held for <b>${esc(e)}</b> until they claim it. Send them the link below, or let them scan the code.</p>
       <div class="qrstage" style="align-self:center" id="claimQR"></div>
       <label class="price" for="xferLink">Link to send</label><textarea class="inp" id="xferLink" rows="3" readonly>${esc(link)}</textarea>
       <div class="cards"><button class="buy" type="button" data-copyxfer="1">Copy link</button><button class="buy ghost" type="button" data-sharexfer="1">Share…</button></div>
@@ -1279,7 +1302,8 @@ async function claimLive(serial, token){
   if(!sbOn()){ toast("No connection. Try again when you're online."); return false; }
   try{
     await SB.rpc("tix","claim_ticket",{p_qr:`CONCOURS-CLAIM:${String(serial).toUpperCase()}:${token}`, p_device:deviceId()});
-    closeSheet(); toast("Ticket added to your pass."); go("tickets"); refreshPass(); return true;
+    closeSheet(); go("tickets"); refreshPass();
+    openSheet("You've received a ticket", `<p><b>The ticket is now on your pass.</b></p><p>Find it in the Tickets tab. Show the entry code at the gate.</p><div class="sheetfoot"><button class="buy" type="button" data-close="1">View my pass</button></div>`); return true;
   }catch(e){ const m = document.getElementById("rxMsg"); if(m) m.textContent = e.message; toast(e.message); return false; }
 }
 function receiveSheet(prefill){
@@ -1829,7 +1853,7 @@ function transportLists(){
   const anyLive = lots.length || routes.length || liveGates().length;
   const status = anyLive ? `<div class="price" role="status">Live status · updated ${esc(rel(live.at))}. Refreshes every 30 seconds.</div>`
     : `<div class="notice">Live parking and trolley status appears here during the event. Showing the 2026 plan for ${dp.wd}.</div>`;
-  const lotRows = lots.length ? `<div class="list">${lots.map(l=>`<button type="button" class="row two" data-flyll="${l.ll ? l.ll.join(",") : ""}" style="background:none;border:0;border-top:1px solid var(--line);text-align:left;width:100%" ${l.ll ? "" : "disabled"}><div class="info"><div class="title">${esc(l.name)}</div><div class="meta">${l.capacity ? `<span>${l.capacity.toLocaleString("en-US")} spaces</span>` : ""}${l.note ? `<span>${esc(l.note)}</span>` : ""}${l.updated_at ? `<span>Updated ${esc(rel(l.updated_at))}</span>` : ""}</div></div><div class="actions"><span class="ls ${l.status}" data-lot="${esc(l.id)}">${LOT_STATUS[l.status]}</span></div></button>`).join("")}</div>`
+  const lotRows = lots.length ? `<div class="list">${lots.map(l=>`<button type="button" class="row two" data-flyll="${l.ll ? l.ll.join(",") : ""}" style="background:none;border:0;border-top:1px solid var(--line);text-align:left;width:100%" ${l.ll ? "" : "disabled"}><div class="info"><div class="title">${esc(l.name)}</div><div class="meta">${l.capacity ? `<span>${l.capacity.toLocaleString("en-US")} spaces</span>` : ""}${l.note ? `<span>${esc(l.note)}</span>` : ""}${l.updated_at && !lotStale(l) ? `<span>Updated ${esc(rel(l.updated_at))}</span>` : ""}</div></div><div class="actions"><span class="ls ${lotStale(l) ? "" : l.status}" data-lot="${esc(l.id)}">${lotStale(l) ? "Status unknown" : LOT_STATUS[l.status]}</span></div></button>`).join("")}</div>`
     : (()=>{ const ls = LOTS.filter(l=>l.days[D]); return ls.length ? `<div class="list">${ls.map(l=>`<button type="button" class="row two" data-flyll="${l.ll.join(",")}" style="background:none;border:0;border-top:1px solid var(--line);text-align:left;width:100%"><div class="info"><div class="title">${esc(l.name)}</div><div class="meta"><span>${esc(l.addr)}</span><span>2026: ${hm(l.days[D][0])} to ${hm(l.days[D][1])}</span></div></div></button>`).join("")}</div>` : `<div class="notice">No event parking listed for this day.</div>`; })();
   const vehicles = liveVehicles();
   const trolley = routes.length ? `<div class="list">${routes.map(rt=>{ const vs = vehicles.filter(v=>v.route_id===rt.id);
@@ -2313,7 +2337,8 @@ const dirty = {};
 function softRender(tab){ if(state.tab===tab && $("#scrim").hidden) render(); else dirty[tab] = true; }
 function render(){
   document.querySelectorAll(".tabs button").forEach(b=>{ if(b.dataset.tab===tabOf(state.tab)) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
-  $("#alertCount").hidden = state.seen;
+  $("#alertCount").hidden = state.seen; $("#alertCount").setAttribute("aria-hidden","true");
+  { const ab = $("#alertsBtn"); if(ab) ab.setAttribute("aria-label", state.seen ? "Alerts" : "Alerts, " + ($("#alertCount").textContent||"") + " new"); }
   dirty[state.tab] = false;
   $("#main").innerHTML = views[state.tab]();
   stopQR(); if(document.getElementById("passQR")) startQR();
@@ -2322,7 +2347,9 @@ function render(){
   if(state.tab==="entrant") paintThumbs();
   paintCartBtn();
 }
-function go(tab){
+const TAB_IDS = ["itinerary","map","tickets","alerts","more","eat","info","partners","photos","shop","entrant","news"];
+function go(tab, fromPop){
+  if(!fromPop && tab !== state.tab && /^https?:$/.test(location.protocol)){ try{ history.pushState({t:tab}, "", "#" + tab); }catch(e){} }
   state.tab = tab; store.set("ae.tab",tab); render(); window.scrollTo(0,0);
   const m = $("#main"); if(m) m.focus({preventScroll:true});
   track("page_view", {props:{screen:tab}});
@@ -2333,16 +2360,25 @@ function go(tab){
 }
 let lastFocus = null;
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+let sheetPushed = false;
 function openSheet(title, html){
-  if($("#scrim").hidden) lastFocus = document.activeElement;
+  if($("#scrim").hidden){ lastFocus = document.activeElement; if(/^https?:$/.test(location.protocol)){ try{ history.pushState({s:1}, ""); sheetPushed = true; }catch(e){} } }
   $("#sheetTitle").textContent = title; $("#sheetBody").innerHTML = html; $("#scrim").hidden = false;
   const f = $("#sheetBody input, #sheetBody button, #sheetBody a"); if(f) f.focus();
 }
 function closeSheet(){
-  rxScanStop(); $("#scrim").hidden = true;
+  rxScanStop(); $("#scrim").hidden = true; sheetPushed = false;
   if(lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus();
   if(dirty[state.tab]) render();
 }
+// Phone Back button: closes an open sheet first, then returns to the previous tab instead of leaving the app.
+addEventListener("popstate", ev=>{
+  const st = ev.state || {};
+  if(!$("#scrim").hidden){ closeSheet(); return; }
+  if(st.s){ history.back(); return; }
+  if(st.t && st.t !== state.tab) go(st.t, true);
+});
+try{ if(/^https?:$/.test(location.protocol)) history.replaceState({t:state.tab}, ""); }catch(e){}
 let toastT = null;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(()=>{ t.hidden = true; }, 3200); }
 function paintLogo(){
@@ -2369,6 +2405,8 @@ document.addEventListener("click", ev=>{
     toast(state.saved.has(id) ? "Saved to My week" : "Removed from My week");
     if(!$("#scrim").hidden){ t.setAttribute("aria-pressed", state.saved.has(id)); t.textContent = state.saved.has(id) ? "♥ In my week" : "♡ Save to my week"; dirty[state.tab] = true; } else render(); return; }
   if(ds.event){ eventDetail(ds.event); return; }
+  if(ds.share){ shareEvent(ds.share); return; }
+  if(ds.ckgo){ const v = (($("#ckEmail")||{}).value||"").trim(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ $("#ckMsg").textContent = "Enter a valid email address."; return; } guestEmail = v; closeSheet(); doCheckout(); return; }
   if(ds.buy){ const e = EVENTS.find(x=>x.id===ds.buy); if(!e) return; const ts = (e.types||[]).map(typeById).filter(x=>x && sellable(x));
     if(ts.length===1 && !ts[0].requires_parent) addToCart(ts[0].id); else eventDetail(e.id); return; }
   if(ds.add){ addToCart(ds.add); return; }
@@ -2500,6 +2538,8 @@ if(window.SB){
   refreshCatalog(); refreshLiveOps();
   paintNews(); refreshNews(); refreshEat(); clearInterval(newsPoll); newsPoll = setInterval(()=>{ if(!document.hidden) refreshNews(); }, 60000);
   if(/^#news\b/.test(location.hash)) go("news");
+  else { const hm_ = /^#([a-z]+)$/.exec(location.hash || ""); if(hm_ && TAB_IDS.includes(hm_[1]) && hm_[1] !== state.tab){ go(hm_[1], true); try{ history.replaceState({t:state.tab}, ""); }catch(e){} } }
+  { const he = /^#event-(.+)$/.exec(location.hash || ""); if(he){ let id = he[1]; try{ id = decodeURIComponent(id); }catch(e){} setTimeout(()=>eventDetail(id), 400); } }
   // A #claim- link loads its ticket onto this phone's pass; a #badge-<serial>:<code> link claims a printed badge the same way.
   const claimFromHash = () => SB.ready.then(()=>{
     let h = location.hash || ""; try{ h = decodeURIComponent(h); }catch(e){}

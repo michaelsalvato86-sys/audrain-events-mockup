@@ -2023,7 +2023,7 @@
       '<div class="field"><label for="enCat">Category</label><select id="enCat">' + APP_CATS.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === f.category ? " selected" : "") + ">" + s[1] + "</option>"; }).join("") + "</select></div>" +
       '<div class="field" style="flex:1;min-width:200px"><label for="enQ">Search</label><input type="search" id="enQ" placeholder="Name, email, make or model" value="' + esc(f.q) + '"></div>' +
       '<button class="btn" type="submit" id="enGo" style="align-self:flex-end">Apply</button></form>' +
-      '<section class="panel" aria-labelledby="hEnQ"><h2 id="hEnQ">Applications</h2><div id="enList"><p class="muted">Loading...</p></div></section>' +
+      '<section class="panel" aria-labelledby="hEnQ"><h2 id="hEnQ">Applications</h2><div class="btns"><button type="button" class="btn ghost sm" id="enAllCsv">Download these applications (all details, CSV)</button><span class="hint" id="enAllNote" role="status">Exports the list below as filtered: year, status, category and search. Set Status to All statuses for everything.</span></div><div id="enList"><p class="muted">Loading...</p></div></section>' +
       '<section class="panel" aria-labelledby="hEnS"><h2 id="hEnS">Stats</h2><p class="hint">For questions like "we got 120 applications for this kind of car - do we build an event?"</p><div id="enStats"><p class="muted">Loading...</p></div></section>' +
       '<section class="panel" aria-labelledby="hEnR"><h2 id="hEnR">Previous applicants</h2><p>Everyone who applied before, for the "applications are open" email.</p><div class="btns">' +
       '<div class="field"><label for="enFrom">Applied since</label><input type="number" id="enFrom" min="2020" max="2100" step="1" value="' + (year - 1) + '"></div><button type="button" class="btn" id="enCsv" style="align-self:flex-end">Download previous applicants CSV</button></div>' +
@@ -2047,6 +2047,25 @@
     $("#enForm").addEventListener("submit", busy($("#enGo"), load));
     $("#enCat").addEventListener("change", paint);
     bindYear("enYear", load);
+    on("enAllCsv", "click", function () {
+      var c = $("#enCat").value, list = rows.filter(function (a) { return !c || a.category === c; });
+      if (!list.length) { $("#enAllNote").textContent = "No applications in the list to download."; return; }
+      // Every key any application has, so new form questions show up without a code change (Nic 2026-12-21).
+      function keysOf(pick, skip) { var seen = {}, out = []; list.forEach(function (a) { Object.keys(pick(a) || {}).forEach(function (k) { if (!seen[k] && skip.indexOf(k) < 0) { seen[k] = 1; out.push(k); } }); }); return out; }
+      function val(x) { return x == null ? "" : (typeof x === "object" ? (Array.isArray(x) ? x.map(function (y) { return typeof y === "object" ? JSON.stringify(y) : y; }).join("; ") : JSON.stringify(x)) : x); }
+      function nice(k) { return k.replace(/_/g, " "); }
+      var sys = ["id", "app", "user_id", "created_at", "updated_at"];
+      var pk = keysOf(function (a) { return a.profile; }, ["name", "email"].concat(sys)), vk = keysOf(function (a) { return a.vehicle; }, ["photos"].concat(sys)), ak = keysOf(function (a) { return a.answers; }, []);
+      var cols = [["Reference", function (a) { return String(a.id || "").slice(0, 8).toUpperCase(); }], ["Submitted", function (a) { return a.submitted_at ? fmtDT(a.submitted_at) : ""; }],
+        ["Status", "status"], ["Category", "category"], ["Class assigned", "class_assigned"], ["Name", "name"], ["Email", "email"]]
+        .concat(pk.map(function (k) { return ["Entrant: " + nice(k), function (a) { return val((a.profile || {})[k]); }]; }))
+        .concat([["Car", "car"]]).concat(vk.map(function (k) { return ["Car: " + nice(k), function (a) { return val((a.vehicle || {})[k]); }]; }))
+        .concat(ak.map(function (k) { return [nice(k), function (a) { return val((a.answers || {})[k]); }]; }))
+        .concat([["Photos", function (a) { return a.photos.length; }], ["Waiver signed by", "waiver_name"], ["Waiver signed", function (a) { return a.waiver_signed_at ? fmtDT(a.waiver_signed_at) : ""; }],
+          ["Decided", function (a) { return a.decided_at ? fmtDT(a.decided_at) : ""; }], ["Decision note", "decision_note"]]);
+      download("concours-applications-" + $("#enYear").value + "-" + todayStr() + ".csv", toCSV(cols, list));
+      $("#enAllNote").textContent = list.length + " application" + (list.length === 1 ? "" : "s") + " downloaded with " + cols.length + " columns. The file has names, emails and phone numbers: keep it in a shared Concours folder.";
+    });
     on("enCsv", "click", function () {
       var y = Number($("#enFrom").value);
       if (!Number.isInteger(y) || y < 2020 || y > 2100) { $("#enCsvNote").textContent = "Enter a year, e.g. " + (curYear() - 1) + "."; return; }

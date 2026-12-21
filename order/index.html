@@ -18,8 +18,8 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="in">
-    <a class="mark" id="brand-mark" href="./">Audrain Concours<small>Tickets 2027</small></a>
-    <nav aria-label="Site"><a href="#lookup" data-go="lookup">Find my order</a></nav>
+    <a class="mark" id="brand-mark" href="../">Audrain Concours<small>Tickets 2027</small></a>
+    <nav aria-label="Site"><a href="../">App</a><a href="#lookup" data-go="lookup">Find my order</a></nav>
   </div>
 </header>
 
@@ -42,7 +42,7 @@
         <h2>Buyer</h2>
         <label class="field"><span>Full name</span><input id="b-name" name="name" autocomplete="name" required></label>
         <label class="field"><span>Email</span><input id="b-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="b-email-hint"><div class="hint" id="b-email-hint">Your confirmation and tickets go here. Use the same email in the Audrain app.</div></label>
-        <label class="check" style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input id="b-news" name="news" type="checkbox" style="margin-top:4px"><span>Email me Audrain Concours news and offers. Optional. You can unsubscribe at any time. <a href="privacy.html">Privacy</a></span></label>
+        <label class="check" style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input id="b-news" name="news" type="checkbox" style="margin-top:4px"><span>Email me Audrain Concours news and offers. Optional. You can unsubscribe at any time. <a href="../privacy/">Privacy</a></span></label>
         <label class="field"><span>Promo code (optional)</span><input id="b-promo" name="promo" autocomplete="off" autocapitalize="characters" aria-describedby="b-promo-hint"><div class="hint" id="b-promo-hint">Checked and applied at checkout.</div></label>
       </div>
       <div class="panel">
@@ -78,11 +78,11 @@
     <div class="panel">
       <h2>Get the app</h2>
       <ol class="steps">
-        <li>Download the Audrain app: <span class="todo">TODO App Store link</span> / <span class="todo">TODO Google Play link</span>.</li>
-        <li>Open <b>Tickets</b> and choose <b>Link an order</b>.</li>
+        <li>Download the Audrain app: Google Play (search "Audrain Concours"). The App Store version is coming soon.</li>
+        <li>Open the app and go to <b>Tickets</b>.</li>
         <li>Sign in with <b id="done-email">the email you used here</b>. Your tickets move to your phone, and the entry QR moves with them.</li>
       </ol>
-      <p class="hint" style="font-size:14px;color:var(--muted)">The QR above works in this browser until you link the order in the app. Keep this page or your confirmation email handy until then.</p>
+      <p class="hint" style="font-size:14px;color:var(--muted)">The QR above works in this browser until you sign in to the app with this email. This page stays available at this address in this browser. Keep your confirmation email too.</p>
     </div>
   </section>
 
@@ -99,7 +99,7 @@
 
   <footer>
     <nav aria-label="Policies">
-      <a href="terms.html">Terms of sale</a><a href="refund.html">Refund policy</a><a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms of sale</a><a href="refund.html">Refund policy</a><a href="../privacy/">Privacy</a>
       <a href="accessibility.html">Accessibility</a><a href="contact.html">Contact</a>
       <a href="#" id="optout">Your privacy choices</a>
     </nav>
@@ -117,16 +117,16 @@
 
 <script>window.ORDER_CONFIG = {url:"https://jlqxorlegyqlpbnwroaz.supabase.co", anon:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpscXhvcmxlZ3lxbHBibndyb2F6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE1ODE1MTcsImV4cCI6MjEwNzE1NzUxN30.eOye3dMBepkoV_oOA3EbdGnyUH9VyyZ9yjbIRfJky4s", app:"concours", year:2027, storageKey:"sb-concours-order", tz:"America/New_York"}; // Supabase project audrain-events; the anon key is public by design, the database enforces every rule</script>
 <script src="../vendor/supabase-js/supabase.js"></script>
-<script src="../shared/track.js?v=oi1127"></script>
+<script src="../shared/track.js?v=jr1210"></script>
 <script src="../shared/pass.js"></script>
 <script src="../shared/checkout.js"></script>
-<script src="order.js?v=oi1127"></script>
+<script src="order.js?v=jr1210"></script>
 <script src="announce.js?v=ann1127"></script>
-<script src="storefront.js?v=bd1124"></script>
+<script src="storefront.js?v=jr1210"></script>
 <script src="smsdraft.js?v=sms1127"></script>
 <script src="installments.js?v=ip1127"></script>
 <script src="phone.js?v=ph1127"></script>
 <script src="queue.js?v=cx1124"></script>
-<script src="checkout-ui.js?v=cx1124"></script>
+<script src="checkout-ui.js?v=jr1210"></script>
 </body>
 </html>
