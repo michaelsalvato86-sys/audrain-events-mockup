@@ -49,8 +49,8 @@
     rows.forEach(function (r, k) { var h = ph * r.spend_cents / sMax; g += '<rect class="ah-bar" x="' + (X(k) - bw / 2).toFixed(1) + '" y="' + (T + ph - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '"/>'; });
     g += '<path d="' + rows.map(function (r, k) { return (k ? "L" : "M") + X(k).toFixed(1) + " " + YT(tick(r)).toFixed(1); }).join(" ") + '" fill="none" stroke="var(--s2)" stroke-width="2.5"/>';
     [0, Math.floor((n - 1) / 2), n - 1].filter(function (v, k, a) { return a.indexOf(v) === k; }).forEach(function (k) { g += '<text class="ah-ax" x="' + X(k).toFixed(1) + '" y="' + (H - B + 16) + '" text-anchor="middle">' + esc(day(rows[k].day)) + "</text>"; });
-    return '<svg class="ah-chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-labelledby="ahDayT ahDayD"><title id="ahDayT">Ad spend and tickets sold by day</title><desc id="ahDayD">Bars are ad spend per day (left axis, dollars). The line is tickets sold per day (right axis): hub orders plus the Showpass season history. The table below has every day.</desc>' + g + "</svg>" +
-      '<div class="ah-legend"><span><span class="ah-sw bar"></span>Ad spend (left axis)</span><span><span class="ah-sw" style="border-top-color:var(--s2)"></span>Tickets sold, hub + Showpass history (right axis)</span></div>';
+    return '<svg class="ah-chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-labelledby="ahDayT ahDayD"><title id="ahDayT">Ad spend and tickets sold by day</title><desc id="ahDayD">Bars are ad spend per day (left axis, dollars). The line is tickets sold per day (right axis): hub orders plus the ticketing season history (Showpass to 2026, Etix for 2027). The table below has every day.</desc>' + g + "</svg>" +
+      '<div class="ah-legend"><span><span class="ah-sw bar"></span>Ad spend (left axis)</span><span><span class="ah-sw" style="border-top-color:var(--s2)"></span>Tickets sold, hub + ticket history: Showpass to 2026, Etix 2027 (right axis)</span></div>';
   }
   // horizontal bars: rows [{label, value, text}]
   function hbars(id, title, desc, rows) {
@@ -119,7 +119,7 @@
       '<section aria-label="Totals"><div class="grid tiles">' + tiles + "</div><p class=\"ah-note\">" + esc(s.note || "") + "</p></section>" +
       '<section class="panel" aria-labelledby="ahH1"><h2 id="ahH1">Spend against ticket sales, by day</h2>' + dayChart(rows) +
       dt("ahDayTbl", [{ label: "Day", f: function (r) { return r.day; } }, { label: "Spend", num: 1, f: function (r) { return money(r.spend_cents); } }, { label: "Platform purchases", num: 1, f: function (r) { return n0(r.platform_purchases); } },
-        { label: "Hub tickets", num: 1, f: function (r) { return n0(r.hub_tickets_all); } }, { label: "Hub tickets from ads", num: 1, f: function (r) { return n0(r.hub_tickets_from_ads); } }, { label: "Showpass history tickets", num: 1, f: function (r) { return n0(r.showpass_tickets); } }],
+        { label: "Hub tickets", num: 1, f: function (r) { return n0(r.hub_tickets_all); } }, { label: "Hub tickets from ads", num: 1, f: function (r) { return n0(r.hub_tickets_from_ads); } }, { label: "Ticket history (Showpass to 2026, Etix 2027)", num: 1, f: function (r) { return n0(r.showpass_tickets); } }],
         rows, "No data.") + '<p class="ah-note">' + esc(sales.note || "") + (tot.cost_per_ticket_cents != null ? " Blended cost per ticket in this window: " + money(tot.cost_per_ticket_cents) + "." : "") + "</p></section>" +
       '<div class="ah-cols"><section class="panel" aria-labelledby="ahH2"><h2 id="ahH2">Spend by campaign</h2>' +
       hbars("ahCamp", "Ad spend by campaign", "Horizontal bars, one per Concours campaign, longest bar is the highest spend. Values are in the table below.", campRows.slice(0, 12).map(function (c) { return { label: c.campaign, value: c.spend_cents, text: money(c.spend_cents) }; })) +

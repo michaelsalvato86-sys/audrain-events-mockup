@@ -1486,7 +1486,7 @@
     $("#dbAsOf").textContent = (d.year ? d.year + " season" : "") + (d.as_of ? " - as of " + fmtDT(d.as_of) : "");
     var gross = k.gross_cents;
     $("#dbBody").innerHTML = hubTop(d, hist) +
-      (noSales ? '<div class="notice" role="status">No sales yet for ' + esc(d.year || "this year") + ". The tiles and charts fill in as orders come in.</div>" : "") +
+      (noSales ? (isEtix(seasonOf(hist, d.year)) ? '<div class="notice" role="status">' + esc(d.year) + " tickets sell on Etix: the headline numbers above come from Etix. The tiles and charts below count orders taken in this hub only.</div>" : '<div class="notice" role="status">No sales yet for ' + esc(d.year || "this year") + ". The tiles and charts fill in as orders come in.</div>") : "") +
       '<section aria-labelledby="hKpi" style="margin-top:' + (noSales ? "18px" : "0") + '"><h2 id="hKpi" class="sr">Key numbers</h2><div class="grid tiles">' +
       tile("Gross sales", money(k.gross_cents), "Paid orders before tax and fees") +
       tile("Of goal", k.pct_of_goal == null ? "-" : k.pct_of_goal + "%", d.goal_cents != null ? "Goal " + money(d.goal_cents) : "No goal set (Ad spend and goal)") +
@@ -3797,28 +3797,31 @@
   var GOAL_WARNING = "The $1,000,000 goal was set as 1.3824 x a stated 2025 figure of $723,404. That $723,404 is NOT reproducible from the 2025 source file, which totals $1,794,832 gross and $569,619 net sales. Treat progress-to-goal as indicative until the target's basis is confirmed.";
   function daysTo(dateStr) { if (!dateStr) return null; var a = new Date(dateStr + "T12:00:00"), b = new Date(todayStr() + "T12:00:00"); return Math.round((a - b) / 86400000); }
   function seasonOf(hist, y) { return hist && hist.seasons ? hist.seasons.filter(function (s) { return s.year === y; })[0] : null; }
+  /* A season whose source starts with "Etix" is the live 2027 season, loaded nightly from the Etix Export Transaction Data by
+     backend/tools/load_etix_2027.py (backend/220). It is still selling, so it is NOT a closed Showpass season. */
+  function isEtix(s) { return !!(s && /^etix/i.test(String(s.source || ""))); }
   function cumAt(series, dte) { var v = 0, any = false; (series || []).forEach(function (p) { if (p.dte >= dte) { v = p.cum_net_cents; any = true; } }); return any ? v : 0; }
   function hubTop(d, hist) {
     var k = d.kpis || {}, year = d.year, hs = seasonOf(hist, year), prior = seasonOf(hist, year - 1), left = daysTo(d.event_date);
-    var net = hs ? hs.net_cents : k.net_cents, closed = !!hs;
+    var etix = isEtix(hs), net = hs ? hs.net_cents : k.net_cents, closed = !!hs && !etix;
     var gross = hs ? hs.gross_cents : Number(k.gross_cents || 0) + Number(k.comp_face_value_cents || 0);
     var goal = d.goal_cents, gp = goal ? Math.max(0, Math.min(100, gross / goal * 100)) : null;
     var share = null, proj = null;
     if (!closed && prior && left != null && left >= 0 && net > 0) { var fin = prior.net_cents; share = fin ? cumAt(prior.series, left) / fin : null; if (share && share > 0.05) proj = Math.round(net / share); }
     var yoy = null; if (!closed && prior && left != null && net > 0) { var atNow = cumAt(prior.series, Math.max(0, left)); yoy = atNow ? net / atNow - 1 : null; }
-    var fresh = '<div class="notice" role="status"><b>Current.</b> ' + (closed ? esc(year) + " is a closed season: Showpass data complete through " + esc(hs.last_txn) + " (" + esc(hs.source || "itemized sales file") + ")." : "Live: our own ticketing orders as of " + esc(fmtDT(d.as_of)) + ".") +
+    var fresh = '<div class="notice" role="status"><b>Current.</b> ' + (closed ? esc(year) + " is a closed season: Showpass data complete through " + esc(hs.last_txn) + " (" + esc(hs.source || "itemized sales file") + ")." : etix ? esc(year) + " is selling on Etix: sales through " + esc(hs.last_txn) + ", loaded " + esc(fmtDT(hs.loaded_at)) + " (" + esc(hs.source) + ")." : "Live: our own ticketing orders as of " + esc(fmtDT(d.as_of)) + ".") +
       (hist && hist.seasons && hist.seasons.length ? " Season history loaded: " + hist.seasons.map(function (s) { return esc(s.year) + " (through " + esc(s.last_txn) + ")"; }).join(", ") + "." : "") + "</div>";
     var histMissing = !hist || !hist.seasons || !hist.seasons.length;
     return '<header class="mast"><div><div class="eyebrow">Audrain Newport Concours &amp; Motor Week</div><h2 class="mast-h">Concours ticket sales</h2><p class="muted" style="margin:4px 0 0">Net sales: what buyers actually paid. Comps are reported separately and are never counted as sales.</p></div>' +
       '<div class="countdown" aria-label="Days to the event"><span class="n">' + (left == null ? "-" : Math.abs(left)) + '</span><div class="eyebrow">' + (left == null ? "event date not set" : left >= 0 ? "days to Concours" : "days since Concours") + "</div></div></header>" +
       (histMissing ? '<div class="notice warn" role="status"><b>History not loaded yet.</b> Last year\'s and 2026\'s season history needs <code>backend/12-concours-hub.sql</code> applied and <code>backend/tools/load_net_history.py --live</code> run. Until then this page shows live 2027 numbers only and the comparison charts say so.</div>' : fresh) +
       '<section aria-labelledby="hTop"><h2 id="hTop" class="sr">Headline numbers</h2><div class="grid tiles">' +
-      tile("Net sales " + year, money(net), closed ? "Showpass net sales (before service fees)" : (k.refunded_cents ? money(k.refunded_cents) + " refunded" : "Orders after discounts, before refunds are removed daily") + (yoy != null ? " - " + (yoy >= 0 ? "+" : "") + (yoy * 100).toFixed(1) + "% vs this point in " + (year - 1) : "")) +
-      tile(closed ? "Admissions" : "Paid tickets", closed ? n0(hs.admissions) : n0(k.paid_tickets), closed ? "Ticket quantity incl. bundle sub-tickets" : "Comps: " + n0(k.comp_tickets) + " (separate)") +
+      tile("Net sales " + year, money(net), closed ? "Showpass net sales (before service fees)" : etix ? "Etix ticket price, refunds removed, comps excluded, before Etix fees" + (yoy != null ? " - " + (yoy >= 0 ? "+" : "") + (yoy * 100).toFixed(1) + "% vs this point in " + (year - 1) : "") : (k.refunded_cents ? money(k.refunded_cents) + " refunded" : "Orders after discounts, before refunds are removed daily") + (yoy != null ? " - " + (yoy >= 0 ? "+" : "") + (yoy * 100).toFixed(1) + "% vs this point in " + (year - 1) : "")) +
+      tile(closed ? "Admissions" : "Paid tickets", hs ? n0(hs.admissions) : n0(k.paid_tickets), closed ? "Ticket quantity incl. bundle sub-tickets" : etix ? "Etix paid tickets per performance (a two-day package counts on each day); comps separate" : "Comps: " + n0(k.comp_tickets) + " (separate)") +
       tile("Projected finish", proj != null ? money(proj) : "-", proj != null ? "On " + (year - 1) + "'s shape: only " + (share * 100).toFixed(1) + "% of that season had landed by now" : closed ? "Season is over" : prior ? "Shown once there are sales to project from" : "Needs last year's history") +
       tile((year - 1) + " full season", prior ? money(prior.net_cents) : "-", prior ? (net && prior.net_cents ? (net / prior.net_cents * 100).toFixed(1) + "% of it so far" : "Net sales, closed season") : "History not loaded") + "</div></section>" +
       '<section class="panel" aria-labelledby="hRace"><div class="head"><h2 id="hRace">Cumulative net sales, aligned on days to the event</h2></div><p class="hint">Each season is lined up on the days remaining until its own event, so the curves compare like for like. ' +
-      'Past seasons are Showpass net sales; the current season is our own orders net of discounts, with refunds counted in total only.</p><div id="hubRace" class="chartbox"></div><div id="hubRaceT"></div></section>' +
+      'Past seasons are Showpass net sales; the current season is ' + (etix ? "Etix net sales (ticket price, refunds removed on the day they happen)" : "our own orders net of discounts, with refunds counted in total only") + '.</p><div id="hubRace" class="chartbox"></div><div id="hubRaceT"></div></section>' +
       '<section class="panel" aria-labelledby="hGoal"><div class="head"><h2 id="hGoal">Progress against the goal</h2><span class="eyebrow">' + (gp == null ? "no goal set" : gp.toFixed(1) + "% of goal") + '</span></div>' +
       (goal ? '<div class="goalbar" role="img" aria-label="' + gp.toFixed(1) + ' percent of the goal"><div class="goalfill" style="width:' + gp.toFixed(1) + '%"></div></div><div class="goalscale"><span>$0</span><span>' + esc(money(gross)) + ' to date</span><span>' + esc(money(goal)) + "</span></div>" : '<p class="muted">No goal is set for ' + esc(year) + ". Set one under Ad spend and goal.</p>") +
       '<p class="hint">Shown on gross face value including comps, which is the goal\'s own basis. ' + esc(GOAL_WARNING) + "</p></section>" +
@@ -3835,7 +3838,7 @@
     if (liveOn) liveRows.forEach(function (r) { var x = daysTo2(d.event_date, r.day); if (x > maxD) maxD = x; });
     function daysTo2(ev, day) { return Math.round((new Date(ev + "T12:00:00") - new Date(String(day).slice(0, 10) + "T12:00:00")) / 86400000); }
     var series = [], rows = [], n, cls = ["s2", "s3", "s1"], keys = [];
-    seasons.slice(-2).forEach(function (s, i) { keys.push({ key: "y" + s.year, name: s.year + " (Showpass net)", cls: cls[i] }); });
+    seasons.slice(-2).forEach(function (s, i) { keys.push({ key: "y" + s.year, name: s.year + (isEtix(s) ? " (Etix net)" : " (Showpass net)"), cls: cls[i] }); });
     if (liveOn) keys.push({ key: "live", name: year + " (our orders, net of discounts)", cls: "s1" });
     if (!seasonOf(hist, year) && !liveOn && !seasons.length) { drawChart($("#hubRace"), { rows: [], empty: "No sales yet, and no season history loaded to compare against." }); }
     else {
@@ -3877,6 +3880,7 @@
       ["Comps are counted separately", "A comp is a ticket given away. It is never counted as a sale, a dollar of revenue or an admission sold. The hub reports comp tickets and their face value beside the sales numbers, and the sponsor comp report breaks them down."],
       ["What counts as an admission", "Ticket quantity across every Motor Week event, bundle sub-tickets included, because a Two-Day pass really does admit someone to each event it contains. The same rule is applied to both seasons."],
       ["The projection", "This year's net sales scaled up by the share of last season that had landed by this same number of days before the event. Roughly half of a Concours season arrives in the final fortnight, so a straight line badly understates the finish. It assumes this year follows last year's shape, and is blank until there are sales."],
+      isEtix(seasonOf(hist, 2027)) ? ["2027 numbers come from Etix", "2027 tickets are sold on Etix. Its Export Transaction Data is loaded nightly: net sales are the ticket price buyers paid, before Etix and processing fees, with refunds removed on the day they happen; comps are kept out of sales and tickets. Paid tickets count each performance, so a two-day package counts on both days. Showpass history is final for 2025 and 2026 and is net of Showpass service fees (net revenue is a separate, lower figure)."] :
       ["2027 numbers are live", "2027 comes from our own ticketing orders in real time. Refunds are removed in total, not by day, so the daily curve is net of discounts but before refunds. Showpass history is final for 2025 and 2026 and is net of Showpass service fees (net revenue is a separate, lower figure)."],
       ["Advertising spend", "Meta campaigns classified as Concours only. This ad account holds no 2024 or 2025 history, so spend has no prior-year comparison, and spend outside Meta is not included."],
       ["No 2024 line", "There is no 2024 Showpass export on file. The 2025 baseline exists only because it was supplied separately as a spreadsheet."]];
