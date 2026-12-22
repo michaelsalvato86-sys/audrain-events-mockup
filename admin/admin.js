@@ -2063,8 +2063,16 @@
         .concat(ak.map(function (k) { return [nice(k), function (a) { return val((a.answers || {})[k]); }]; }))
         .concat([["Photos", function (a) { return a.photos.length; }], ["Waiver signed by", "waiver_name"], ["Waiver signed", function (a) { return a.waiver_signed_at ? fmtDT(a.waiver_signed_at) : ""; }],
           ["Decided", function (a) { return a.decided_at ? fmtDT(a.decided_at) : ""; }], ["Decision note", "decision_note"]]);
-      download("concours-applications-" + $("#enYear").value + "-" + todayStr() + ".csv", toCSV(cols, list));
-      $("#enAllNote").textContent = list.length + " application" + (list.length === 1 ? "" : "s") + " downloaded with " + cols.length + " columns. The file has names, emails and phone numbers: keep it in a shared Concours folder.";
+      // Photo links (Nic 2026-12-21): one column per photo, each a 30-day signed link.
+      var maxP = 0; list.forEach(function (a) { maxP = Math.max(maxP, a.photos.length); });
+      var paths = []; list.forEach(function (a) { a.photos.forEach(function (p) { if (p.storage_path) paths.push(p.storage_path); }); });
+      $("#enAllNote").textContent = "Preparing photo links...";
+      return signedUrls(paths, 30 * 86400).catch(function () { return null; }).then(function (m) {
+        for (var i = 0; i < maxP; i++) (function (i) { cols.push(["Photo " + (i + 1) + " link", function (a) { var p = a.photos[i]; return p && m ? (m[p.storage_path] || "") : ""; }]); })(i);
+        download("concours-applications-" + $("#enYear").value + "-" + todayStr() + ".csv", toCSV(cols, list));
+        $("#enAllNote").textContent = list.length + " application" + (list.length === 1 ? "" : "s") + " downloaded with " + cols.length + " columns." +
+          (m ? " Photo links work for 30 days; download again for fresh ones." : " Photo links could not be made right now; try again.") + " The file has names, emails and phone numbers: keep it in a shared Concours folder.";
+      });
     });
     on("enCsv", "click", function () {
       var y = Number($("#enFrom").value);
@@ -2099,11 +2107,11 @@
     }
     $("#enStats").innerHTML = '<div class="grid two">' + box("By status", statRows(s.by_status)) + box("By category", statRows(s.by_category)) + box("By make", statRows(s.by_make)) + box("By decade", statRows(s.by_decade)) + "</div>";
   }
-  function signedUrls(paths) {
+  function signedUrls(paths, secs) {
     if (!paths.length) return Promise.resolve({});
     return SB.ready.then(function () {
       if (!SB.ok) throw new Error("No connection to the server right now");
-      return SB.client.storage.from(PHOTO_BUCKET).createSignedUrls(paths, 900);
+      return SB.client.storage.from(PHOTO_BUCKET).createSignedUrls(paths, secs || 900);
     }).then(function (r) {
       if (r.error) throw r.error;
       var m = {}; (r.data || []).forEach(function (x) { if (x.signedUrl && !x.error) m[x.path] = x.signedUrl; }); return m;
